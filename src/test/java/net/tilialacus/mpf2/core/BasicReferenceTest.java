@@ -80,6 +80,31 @@ class BasicReferenceTest {
     }
 
     @Test
+    void chr242SwitchesOneCharacterToTheGraphicSet() {
+        BasicConsole console = new BasicConsole(rom());
+
+        console.paste("HOME:PRINT CHR$(242);CHR$(222);CHR$(222)");
+
+        boolean[] pixels = new boolean[HiRes.WIDTH * HiRes.HEIGHT];
+        HiRes.decode(console.machine.bus(), pixels);
+        // The top row then holds a filled dot followed by a thin caret.
+        int dot = lit(pixels, 0);
+        int caret = lit(pixels, 1);
+        assertTrue(dot > 20 && caret < 10, "lit pixels: " + dot + " and " + caret);
+    }
+
+    /** Lit pixels in a character cell of the top row. */
+    private static int lit(boolean[] pixels, int column) {
+        int lit = 0;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 7; x++) {
+                lit += pixels[y * HiRes.WIDTH + column * 7 + x] ? 1 : 0;
+            }
+        }
+        return lit;
+    }
+
+    @Test
     void everyKeywordInTheRomIsMentioned() throws IOException {
         SystemRom rom = rom();
         String reference = Files.readString(REFERENCE);

@@ -802,7 +802,7 @@ RUN
 
 `ASC(a$)    CHR$(n)`
 
-Character to code and back. Codes above 192 include graphic characters, such as the card suits from 228.
+Character to code and back. Graphic characters need a switch first; see below.
 
 ```basic
 10 PRINT ASC("A");" ";CHR$(66)
@@ -811,6 +811,28 @@ RUN
 
 ```text
 65 B
+```
+
+### Graphic characters
+
+`PRINT CHR$(242);CHR$(code)`
+
+`CHR$(242)` makes the next character, and only that one, come from the graphic
+set. Without it, code 222 prints `^`.
+
+| Codes | Shapes |
+| --- | --- |
+| 193-199 | bars growing upwards, to a full block at 199 |
+| 200-206 | bars growing to the right |
+| 208-219, 224-227, 232-242 | lines, corners, curves and crossings |
+| 212-215 | triangles |
+| 220, 221 | diagonals |
+| 222, 223 | dot, ring |
+| 228-231 | spade, heart, diamond, club |
+
+```applesoft
+10 PRINT CHR$(242);CHR$(222);CHR$(242);CHR$(229)
+RUN
 ```
 
 ## Machine
