@@ -20,49 +20,56 @@ final class TapeMenu extends JMenu {
 
     private static final long serialVersionUID = 1L;
 
+    private final transient Mpf2Machine machine;
+    private final JMenuItem contents = new JMenuItem("Contents...");
+    private final JMenuItem rewind = new JMenuItem("Rewind");
+    private final JMenuItem eject = new JMenuItem("Eject");
+    private transient FileTape inserted;
+    private File last;
+
     TapeMenu(Component parent, Mpf2Machine machine) {
         super("Tape");
-        JMenuItem rewind = new JMenuItem("Rewind");
-        JMenuItem eject = new JMenuItem("Eject");
+        this.machine = machine;
         JMenuItem insert = new JMenuItem("Insert...");
-        JMenuItem contents = new JMenuItem("Contents...");
-        contents.setEnabled(false);
-        rewind.setEnabled(false);
-        eject.setEnabled(false);
+        enableTapeItems(false);
 
-        FileTape[] inserted = new FileTape[1];
-        File[] last = new File[1];
         insert.addActionListener(event -> {
-            File start = suggestion(last[0], System.getProperty("user.dir"));
+            File start = suggestion(last, System.getProperty("user.dir"));
             JFileChooser chooser = new JFileChooser(start.getParentFile());
             chooser.setSelectedFile(start);
             // A new name makes an empty tape; the file appears on the first SAVE.
             if (chooser.showDialog(parent, "Insert tape") == JFileChooser.APPROVE_OPTION) {
-                File file = chooser.getSelectedFile();
-                last[0] = file;
-                inserted[0] = new FileTape(file.toPath());
-                machine.insertTape(inserted[0]);
-                setText("Tape: " + file.getName());
-                rewind.setEnabled(true);
-                eject.setEnabled(true);
-                contents.setEnabled(true);
+                insert(chooser.getSelectedFile());
             }
         });
-        rewind.addActionListener(event -> inserted[0].rewind());
+        rewind.addActionListener(event -> inserted.rewind());
         eject.addActionListener(event -> {
             machine.ejectTape();
-            inserted[0] = null;
+            inserted = null;
             setText("Tape");
-            rewind.setEnabled(false);
-            eject.setEnabled(false);
-            contents.setEnabled(false);
+            enableTapeItems(false);
         });
-        contents.addActionListener(event -> showContents(parent, inserted[0]));
+        contents.addActionListener(event -> showContents(parent, inserted));
 
         add(insert);
         add(contents);
         add(rewind);
         add(eject);
+    }
+
+    /** Puts the tape in the recorder, rewound. */
+    void insert(File file) {
+        last = file;
+        inserted = new FileTape(file.toPath());
+        machine.insertTape(inserted);
+        setText("Tape: " + file.getName());
+        enableTapeItems(true);
+    }
+
+    private void enableTapeItems(boolean enabled) {
+        contents.setEnabled(enabled);
+        rewind.setEnabled(enabled);
+        eject.setEnabled(enabled);
     }
 
     /** The tape used last, or else one in the folder the emulator was started from. */

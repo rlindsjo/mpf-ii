@@ -75,6 +75,10 @@ colour in steps of two dots, so that areas of different colours line up. Smooth
 blurs colour sideways more than brightness, nearer to a television, and is the
 one chosen at start.
 
+To start with a tape already inserted, name it:
+
+    ./gradlew run --args="games.tape"
+
 ## Keyboard
 
 Type as usual: the character your layout produces is what the MPF-II gets.

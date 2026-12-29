@@ -11,6 +11,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.File;
 import java.io.UncheckedIOException;
 import java.util.Optional;
 
@@ -46,9 +47,15 @@ public final class Main {
 
     public static void main(String[] args) {
         Optional<SystemRom> rom = SystemRom.fromClasspath();
+        // The one argument is a tape to start with, as if inserted from the menu.
+        if (args.length > 1 || args.length == 1 && new File(args[0]).isDirectory()) {
+            System.err.println("usage: mpf-ii [tape]");
+            System.exit(2);
+        }
+        File tape = args.length == 1 ? new File(args[0]).getAbsoluteFile() : null;
         SwingUtilities.invokeLater(() -> {
             if (rom.isPresent()) {
-                run(new Mpf2Machine(rom.get()));
+                run(new Mpf2Machine(rom.get()), tape);
             } else {
                 showTestPattern();
             }
@@ -56,7 +63,7 @@ public final class Main {
     }
 
     /** Everything, emulation included, runs on the Swing thread: a frame takes little time. */
-    private static void run(Mpf2Machine machine) {
+    private static void run(Mpf2Machine machine, File tape) {
         FrameRenderer renderer = new FrameRenderer();
         renderer.setPersistence(true);
         renderer.setColourStyle(ColourStyle.SMOOTH);
@@ -92,7 +99,11 @@ public final class Main {
         }, renderer, machine);
         menus.getMenu(0).add(pause, 1);
         menus.add(editMenu(window, machine));
-        menus.add(new TapeMenu(window, machine));
+        TapeMenu tapes = new TapeMenu(window, machine);
+        if (tape != null) {
+            tapes.insert(tape);
+        }
+        menus.add(tapes);
         window.setJMenuBar(menus);
         window.pack();
         connectKeyboard(screen, new KeyboardInput(machine.typist()));
