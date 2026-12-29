@@ -6,7 +6,9 @@ import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -50,6 +52,16 @@ public final class FileTape implements Tape {
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot write tape " + file, e);
         }
+    }
+
+    /** Every block on the tape, without moving the read position. */
+    public List<byte[]> blocks() {
+        FileTape copy = new FileTape(file);
+        List<byte[]> blocks = new ArrayList<>();
+        for (Optional<byte[]> block = copy.read(); block.isPresent(); block = copy.read()) {
+            blocks.add(block.get());
+        }
+        return blocks;
     }
 
     @Override

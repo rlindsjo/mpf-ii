@@ -63,6 +63,17 @@ class FileTapeTest {
     }
 
     @Test
+    void listingTheBlocksDoesNotMoveTheTape() {
+        FileTape tape = new FileTape(file());
+        tape.write(new byte[] {1});
+        tape.write(new byte[] {2});
+        tape.read();
+
+        assertEquals(2, tape.blocks().size());
+        assertArrayEquals(new byte[] {2}, tape.read().orElseThrow());
+    }
+
+    @Test
     void aMissingFileIsAnEmptyTape() {
         assertTrue(new FileTape(file()).read().isEmpty());
     }

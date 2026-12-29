@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -71,6 +72,20 @@ class TapeSessionTest {
         tape.rewind();
 
         assertEquals(44, loadAndRun(tape, "LOAD A\n"));
+    }
+
+    @Test
+    void contentsListWhatTheRomSaved() {
+        FileTape tape = new FileTape(directory.resolve("listed.tape"));
+        Mpf2Machine machine = boot(tape);
+        type(machine, "10 END\nSAVE T \"HELLO\"\nSAVE A\n");
+
+        List<TapeContents.Entry> entries = TapeContents.of(tape.blocks());
+
+        assertEquals(2, entries.size(), entries::toString);
+        assertEquals("HELLO", entries.get(0).name());
+        assertEquals(TapeContents.Kind.APPLE_BASIC, entries.get(1).kind());
+        assertEquals(entries.get(0).bytes(), entries.get(1).bytes());
     }
 
     private int loadAndRun(Tape tape, String load) {
