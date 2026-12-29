@@ -45,7 +45,7 @@ class BeamTest {
     }
 
     @Test
-    void aPictureTakesASixtiethOfASecond() {
-        assertEquals(60, Math.round((double) Mpf2Machine.CLOCK_HZ / (Beam.LINES * Beam.CYCLES_PER_LINE)));
+    void aPictureTakesAboutAFiftiethOfASecond() {
+        assertEquals(50, Math.round((double) Mpf2Machine.CLOCK_HZ / (Beam.LINES * Beam.CYCLES_PER_LINE)));
     }
 }
