@@ -1,5 +1,6 @@
 ; The same game as breakout.bas, in machine code: character cells, drawn by the
-; ROM's text routines. A and D move the paddle.
+; ROM's text routines. A and D, or the left and right arrows, move
+; the paddle.
 ;
 ;   ./gradlew -q mktape --args="games.tape BRKTXT examples/breakout_text.asm"
 
@@ -19,6 +20,9 @@ KEYROWS = $C000         ; write: which keyboard rows to read
 KEYCOLS = $C010         ; read: the keys down in those rows
 KEYROW  = 2
 KEY_A   = 32
+LEFTROW = 8             ; the arrow keys have a row each
+RIGHTROW = 16
+KEY_ARROW = 1
 SPACEROW = 4            ; and the one with Space
 KEY_SPACE = 1
 KEY_D   = 8
@@ -183,7 +187,23 @@ keys:   LDA #KEYROW
         STA KEYROWS
         LDA KEYCOLS
         STA pressed
-        RTS
+        LDA #LEFTROW    ; the arrows count as A and D
+        STA KEYROWS
+        LDA KEYCOLS
+        AND #KEY_ARROW
+        BEQ keys1
+        LDA pressed
+        ORA #KEY_A
+        STA pressed
+keys1:  LDA #RIGHTROW
+        STA KEYROWS
+        LDA KEYCOLS
+        AND #KEY_ARROW
+        BEQ keys2
+        LDA pressed
+        ORA #KEY_D
+        STA pressed
+keys2:  RTS
 
 ; moves two columns, drawing over the whole paddle and what it left
 paddle: LDA pressed

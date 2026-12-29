@@ -1,4 +1,5 @@
-; Breakout for the MPF-II. A and D move the paddle.
+; Breakout for the MPF-II. A and D, or the left and right arrows, move
+; the paddle.
 ;
 ; Where reading a display switch returns the byte on its way to the screen (the
 ; "floating bus"), it draws while the beam is below the picture, without flicker.
@@ -17,6 +18,9 @@ KEYCOLS = $C010         ; read: the keys down in those rows
 COLOUR  = $C050         ; touch: show the screen in colour
 KEYROW  = 2             ; the row with A and D
 KEY_A   = 32
+LEFTROW = 8             ; the arrow keys have a row each
+RIGHTROW = 16
+KEY_ARROW = 1
 SPACEROW = 4            ; and the one with Space
 KEY_SPACE = 1
 KEY_D   = 8
@@ -219,7 +223,23 @@ keys:   LDA #KEYROW
         STA KEYROWS
         LDA KEYCOLS
         STA pressed
-        RTS
+        LDA #LEFTROW    ; the arrows count as A and D
+        STA KEYROWS
+        LDA KEYCOLS
+        AND #KEY_ARROW
+        BEQ keys1
+        LDA pressed
+        ORA #KEY_A
+        STA pressed
+keys1:  LDA #RIGHTROW
+        STA KEYROWS
+        LDA KEYCOLS
+        AND #KEY_ARROW
+        BEQ keys2
+        LDA pressed
+        ORA #KEY_D
+        STA pressed
+keys2:  RTS
 
 paddle: LDA pressed
         AND #KEY_A

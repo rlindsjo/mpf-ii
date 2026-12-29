@@ -23,7 +23,8 @@ in `src/test/resources`. Without it that test is skipped.
 
 The BASIC commands are described in [docs/basic.md](docs/basic.md).
 
-A small game is in `examples` three times over, played with A and D, to compare:
+A small game is in `examples` three times over, played with A and D (the machine code ones
+also with the arrow keys), to compare:
 
 | File | What it is | Steps a second |
 | --- | --- | --- |

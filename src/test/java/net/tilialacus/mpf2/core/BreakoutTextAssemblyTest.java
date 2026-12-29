@@ -91,4 +91,19 @@ class BreakoutTextAssemblyTest {
 
         assertEquals(3, game.peek("lives"));
     }
+
+    @Test
+    void theArrowKeysMoveThePaddleToo() throws IOException {
+        start();
+        int from = game.peek("px");
+
+        game.hold(Key.LEFT);
+        game.run(0.3);
+        int left = game.peek("px");
+        game.hold(Key.RIGHT);
+        game.run(0.3);
+
+        assertTrue(left < from, "left arrow: " + from + " to " + left);
+        assertTrue(game.peek("px") > left, "right arrow");
+    }
 }
