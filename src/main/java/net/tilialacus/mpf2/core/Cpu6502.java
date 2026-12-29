@@ -140,6 +140,37 @@ public final class Cpu6502 {
             case 0x51 -> { a = setNZ(a ^ bus.read(indirectY())); yield 5 + crossed; }
             case 0x24 -> { bit(bus.read(zeroPage())); yield 3; }
             case 0x2C -> { bit(bus.read(absolute())); yield 4; }
+            // Arithmetic and comparison
+            case 0x69 -> { addWithCarry(bus.read(immediate())); yield 2; }
+            case 0x65 -> { addWithCarry(bus.read(zeroPage())); yield 3; }
+            case 0x75 -> { addWithCarry(bus.read(zeroPageX())); yield 4; }
+            case 0x6D -> { addWithCarry(bus.read(absolute())); yield 4; }
+            case 0x7D -> { addWithCarry(bus.read(absoluteX())); yield 4 + crossed; }
+            case 0x79 -> { addWithCarry(bus.read(absoluteY())); yield 4 + crossed; }
+            case 0x61 -> { addWithCarry(bus.read(indirectX())); yield 6; }
+            case 0x71 -> { addWithCarry(bus.read(indirectY())); yield 5 + crossed; }
+            case 0xE9 -> { subtractWithCarry(bus.read(immediate())); yield 2; }
+            case 0xE5 -> { subtractWithCarry(bus.read(zeroPage())); yield 3; }
+            case 0xF5 -> { subtractWithCarry(bus.read(zeroPageX())); yield 4; }
+            case 0xED -> { subtractWithCarry(bus.read(absolute())); yield 4; }
+            case 0xFD -> { subtractWithCarry(bus.read(absoluteX())); yield 4 + crossed; }
+            case 0xF9 -> { subtractWithCarry(bus.read(absoluteY())); yield 4 + crossed; }
+            case 0xE1 -> { subtractWithCarry(bus.read(indirectX())); yield 6; }
+            case 0xF1 -> { subtractWithCarry(bus.read(indirectY())); yield 5 + crossed; }
+            case 0xC9 -> { compare(a, bus.read(immediate())); yield 2; }
+            case 0xC5 -> { compare(a, bus.read(zeroPage())); yield 3; }
+            case 0xD5 -> { compare(a, bus.read(zeroPageX())); yield 4; }
+            case 0xCD -> { compare(a, bus.read(absolute())); yield 4; }
+            case 0xDD -> { compare(a, bus.read(absoluteX())); yield 4 + crossed; }
+            case 0xD9 -> { compare(a, bus.read(absoluteY())); yield 4 + crossed; }
+            case 0xC1 -> { compare(a, bus.read(indirectX())); yield 6; }
+            case 0xD1 -> { compare(a, bus.read(indirectY())); yield 5 + crossed; }
+            case 0xE0 -> { compare(x, bus.read(immediate())); yield 2; }
+            case 0xE4 -> { compare(x, bus.read(zeroPage())); yield 3; }
+            case 0xEC -> { compare(x, bus.read(absolute())); yield 4; }
+            case 0xC0 -> { compare(y, bus.read(immediate())); yield 2; }
+            case 0xC4 -> { compare(y, bus.read(zeroPage())); yield 3; }
+            case 0xCC -> { compare(y, bus.read(absolute())); yield 4; }
             default -> {
                 pc = opcodeAddress;
                 throw new IllegalStateException(
@@ -293,5 +324,52 @@ public final class Cpu6502 {
         setFlag(ZERO, (a & value) == 0);
         setFlag(NEGATIVE, (value & 0x80) != 0);
         setFlag(OVERFLOW, (value & 0x40) != 0);
+    }
+
+    /** NMOS behaviour: in decimal mode Z comes from the binary sum, N and V from a half adjusted one. */
+    private void addWithCarry(int value) {
+        int carry = p & CARRY;
+        int sum = a + value + carry;
+        boolean decimal = (p & DECIMAL) != 0;
+        if (decimal) {
+            int low = (a & 0x0F) + (value & 0x0F) + carry;
+            if (low > 9) {
+                low = ((low + 6) & 0x0F) + 0x10;
+            }
+            sum = (a & 0xF0) + (value & 0xF0) + low;
+        }
+        setFlag(ZERO, ((a + value + carry) & 0xFF) == 0);
+        setFlag(NEGATIVE, (sum & 0x80) != 0);
+        setFlag(OVERFLOW, (~(a ^ value) & (a ^ sum) & 0x80) != 0);
+        if (decimal && sum >= 0xA0) {
+            sum += 0x60;
+        }
+        setFlag(CARRY, sum > 0xFF);
+        a = sum & 0xFF;
+    }
+
+    /** NMOS behaviour: all flags come from the binary difference, even in decimal mode. */
+    private void subtractWithCarry(int value) {
+        int borrow = 1 - (p & CARRY);
+        int difference = a - value - borrow;
+        setFlag(CARRY, difference >= 0);
+        setFlag(OVERFLOW, ((a ^ value) & (a ^ difference) & 0x80) != 0);
+        setNZ(difference & 0xFF);
+        if ((p & DECIMAL) != 0) {
+            int low = (a & 0x0F) - (value & 0x0F) - borrow;
+            if (low < 0) {
+                low = ((low - 6) & 0x0F) - 0x10;
+            }
+            difference = (a & 0xF0) - (value & 0xF0) + low;
+            if (difference < 0) {
+                difference -= 0x60;
+            }
+        }
+        a = difference & 0xFF;
+    }
+
+    private void compare(int register, int value) {
+        setFlag(CARRY, register >= value);
+        setNZ((register - value) & 0xFF);
     }
 }
