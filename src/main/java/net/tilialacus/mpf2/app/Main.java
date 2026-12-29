@@ -1,5 +1,8 @@
 package net.tilialacus.mpf2.app;
 
+import java.awt.Toolkit;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
@@ -7,6 +10,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Optional;
 
@@ -14,6 +18,7 @@ import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -21,6 +26,7 @@ import javax.swing.Timer;
 import net.tilialacus.mpf2.core.ClockPacer;
 import net.tilialacus.mpf2.core.Mpf2Bus;
 import net.tilialacus.mpf2.core.Mpf2Machine;
+import net.tilialacus.mpf2.core.PastedText;
 import net.tilialacus.mpf2.core.SystemRom;
 
 public final class Main {
@@ -28,6 +34,8 @@ public final class Main {
     private static final String TITLE = "MPF-II";
     private static final int SCALE = 3;
     private static final int FRAME_MILLIS = 1000 / 60;
+    /** How much faster the machine runs while pasted text goes in. */
+    private static final int PASTE_SPEED = 10;
 
     private Main() {
     }
@@ -53,7 +61,8 @@ public final class Main {
         Timer refresh = new Timer(FRAME_MILLIS, null);
         refresh.addActionListener(event -> {
             try {
-                machine.run(pacer.cyclesUntil(System.nanoTime()));
+                long cycles = pacer.cyclesUntil(System.nanoTime());
+                machine.run(machine.typist().pasting() ? cycles * PASTE_SPEED : cycles);
             } catch (IllegalStateException | UncheckedIOException e) {
                 // An undocumented opcode or a bad tape file: freeze and say why.
                 refresh.stop();
@@ -69,6 +78,7 @@ public final class Main {
             window.setTitle(TITLE);
             refresh.start();
         });
+        menus.add(editMenu(window, machine));
         menus.add(new TapeMenu(window, machine));
         window.setJMenuBar(menus);
         window.pack();
@@ -92,12 +102,46 @@ public final class Main {
         return bar;
     }
 
+    private static JMenu editMenu(JFrame window, Mpf2Machine machine) {
+        JMenuItem paste = new JMenuItem("Paste");
+        // Command+V on a Mac. Elsewhere Ctrl+V belongs to the MPF-II, so add Shift.
+        int shortcut = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        if (shortcut == KeyEvent.CTRL_DOWN_MASK) {
+            shortcut |= KeyEvent.SHIFT_DOWN_MASK;
+        }
+        paste.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_V, shortcut));
+        paste.addActionListener(event -> paste(window, machine));
+        JMenu menu = new JMenu("Edit");
+        menu.add(paste);
+        return menu;
+    }
+
+    private static void paste(JFrame window, Mpf2Machine machine) {
+        String text;
+        try {
+            text = (String) Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .getData(DataFlavor.stringFlavor);
+        } catch (UnsupportedFlavorException | IOException e) {
+            return; // nothing on the clipboard that is text
+        }
+        PastedText pasted = PastedText.of(text);
+        pasted.strokes().forEach(machine.typist()::type);
+        if (!pasted.skipped().isEmpty()) {
+            JOptionPane.showMessageDialog(window,
+                    "The MPF-II cannot type these, so they were left out: "
+                            + String.join(" ", pasted.skipped()),
+                    "Paste", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     private static void connectKeyboard(ScreenPanel screen, KeyboardInput input) {
         screen.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent event) {
                 // Command shortcuts belong to the host; AltGr also reports Ctrl.
-                if (!event.isMetaDown()) {
+                boolean pasteShortcut = event.isControlDown() && event.isShiftDown()
+                        && event.getKeyCode() == KeyEvent.VK_V;
+                if (!event.isMetaDown() && !pasteShortcut) {
                     input.keyPressed(event.getKeyCode(),
                             event.isControlDown() && !event.isAltDown() && !event.isAltGraphDown());
                 }

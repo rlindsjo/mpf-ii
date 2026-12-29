@@ -30,6 +30,12 @@ Type as usual: the character your layout produces is what the MPF-II gets.
 | Ctrl + letter | Ctrl + letter (Ctrl+C stops a program) |
 | F12, or Machine > Reset | Reset |
 
+## Paste
+
+Edit > Paste (Cmd+V, or Ctrl+Shift+V) types the clipboard into the machine,
+faster than real time. Characters the MPF-II lacks are left out and reported.
+Reset stops a paste.
+
 ## Tape
 
 `SAVE` and `LOAD` use a file instead of audio. Choose one with Tape > Insert;

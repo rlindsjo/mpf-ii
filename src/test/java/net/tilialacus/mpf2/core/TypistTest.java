@@ -1,6 +1,8 @@
 package net.tilialacus.mpf2.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Set;
 
@@ -167,6 +169,17 @@ class TypistTest {
         assertEquals(B_DOWN, down());
         readKey();
         assertEquals(0, down());
+    }
+
+    @Test
+    void knowsWhenPastedStrokesRemain() {
+        typist.press(1, Set.of(Key.A));
+        assertFalse(typist.pasting());
+
+        typist.type(Set.of(Key.B));
+        assertTrue(typist.pasting());
+        typist.clear();
+        assertFalse(typist.pasting());
     }
 
     @Test

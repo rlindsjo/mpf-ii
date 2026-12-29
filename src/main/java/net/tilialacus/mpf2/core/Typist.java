@@ -57,6 +57,12 @@ public final class Typist implements Keystrokes {
         this.matrix = matrix;
     }
 
+    /** Whether pasted strokes are still being played. */
+    public boolean pasting() {
+        return (held != null && held.source == NO_SOURCE)
+                || waiting.stream().anyMatch(s -> s.source == NO_SOURCE);
+    }
+
     /** Whether any stroke is still to be played or let go. */
     public boolean busy() {
         return held != null || !waiting.isEmpty();
