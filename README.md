@@ -7,6 +7,7 @@ A simulator for the Multitech Micro-Professor II, written in Java.
 Requires JDK 21 or newer.
 
     ./gradlew build
+    ./gradlew run    # shows a test pattern; there is no CPU yet
 
 ## Layout
 
