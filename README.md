@@ -39,6 +39,16 @@ The screen follows the machine's own switch: black and white at start, colour
 after `GR`, `HGR` or `HGR2`, and black and white again after `TEXT`. The shades
 are approximate. Machine > Black and White Monitor keeps it monochrome.
 
+## Worm
+
+`examples/worm.asm` is a worm that grows and speeds up with each fruit, and dies
+on the walls or on itself. Steer with W, A, S and D or the arrow keys; it starts
+on your first key, and Space starts over.
+
+    ./gradlew -q mktape --args="games.tape WORM examples/worm.asm"
+
+Then `LOADT "WORM"` and `RUN`.
+
 ## Pause
 
 Machine > Pause, Command+P on a Mac and the Pause key elsewhere, stops the
