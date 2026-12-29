@@ -10,6 +10,7 @@
 
 KEYROWS = $C000         ; write: which keyboard rows to read
 KEYCOLS = $C010         ; read: the keys down in those rows
+COLOUR  = $C050         ; touch: show the screen in colour
 KEYROW  = 2             ; the row with A and D
 KEY_A   = 32
 KEY_D   = 8
@@ -75,7 +76,8 @@ say:    LDA #15
 
 ; --- setting up -------------------------------------------------------------
 
-init:   LDA #0          ; clear the screen
+init:   LDA COLOUR
+        LDA #0          ; clear the screen
         STA ptr
         TAY
         LDA #SCREEN
@@ -440,7 +442,13 @@ brick1: CMP #COLS
         SBC #COLS
         INX
         BNE brick1
-brick2: ASL             ; byte column of the brick
+brick2: PHA             ; the row gives the colour: a dot pattern for the
+        LDA leftdots,X  ; brick's two bytes, its outer dots left dark
+        STA left_byte
+        LDA rightdots,X
+        STA right_byte
+        PLA
+        ASL             ; byte column of the brick
         CLC
         ADC #LEFT
         STA col
@@ -455,12 +463,12 @@ brick3: JSR address
         LDY col
         LDA solid
         BEQ brick4
-        LDA #$7E
+        LDA left_byte
 brick4: STA (ptr),Y
         INY
         LDA solid
         BEQ brick5
-        LDA #$3F
+        LDA right_byte
 brick5: STA (ptr),Y
         INC line
         DEX
@@ -531,7 +539,11 @@ char:   AND #$3F        ; the font's order
 char1:  JSR address
         TXA
         TAY
-        LDA (src),Y
+        LDA (src),Y     ; a lone dot would take a colour, so each
+        STA glyph       ; one is doubled and the text stays white
+        ASL
+        ORA glyph
+        AND #$7F
         LDY col
         STA (ptr),Y
         INC line
@@ -600,6 +612,9 @@ from:   .byte $7F, $7E, $7C, $78, $70, $60, $40
 upto:   .byte $00, $01, $03, $07, $0F, $1F, $3F
 angle:  .byte -3, -2, 1, 2, 3
 rowstart: .byte 0, COLS, COLS*2, COLS*3, COLS*4
+; orange, purple, green, blue, white
+leftdots:  .byte $AA, $54, $2A, $D4, $7E
+rightdots: .byte $95, $2A, $15, $AA, $3F
 
 messages:
 msg_score: .byte 'S','C','O','R','E',' ',0
@@ -633,6 +648,9 @@ lo:     .res 1
 hi:     .res 1
 tmp:    .res 1
 letter: .res 1
+glyph:  .res 1
+left_byte:  .res 1
+right_byte: .res 1
 row:    .res 36
 bricks: .res ROWS*COLS
 div7:   .res 256

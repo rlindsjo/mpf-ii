@@ -10,6 +10,8 @@ COUT    = $FDED         ; ROM: print A at the cursor; keeps A, X and Y
 SETINV  = $FE80         ; ROM: print black on white from now on; changes Y
 SETNORM = $FE84         ; ROM: and back again; changes Y
 HOME    = $FC58         ; ROM: clear the screen (takes about a second)
+INVFLG  = $32           ; the ROM flips each glyph row with this
+COLOUR  = $C050         ; touch: show the screen in colour
 CH      = $24           ; cursor column, 0 to 39
 CV      = $25           ; cursor row, 0 to 23
 
@@ -90,6 +92,7 @@ say:    LDA #15
 
 init:   JSR SETNORM
         JSR HOME
+        LDA COLOUR
         LDA #20
         STA bx
         LDA #16
@@ -108,7 +111,6 @@ init:   JSR SETNORM
         LDA #BRICKS
         STA left
 
-        JSR SETINV
         LDA #0
         STA tmp         ; row of bricks
 wall:   LDA tmp
@@ -118,6 +120,10 @@ wall:   LDA tmp
         LDA #2
         STA CH
         LDX tmp
+        LDA evens,X     ; a space flipped with a dot pattern is a colour
+        STA even
+        LDA odds,X
+        STA odd
         LDA rowstart,X
         CLC
         ADC #2
@@ -126,6 +132,13 @@ wall:   LDA tmp
         STA count
 wall1:  LDA #1
         STA bricks,X
+        TXA             ; the pattern depends on the column, even or odd
+        AND #1
+        BEQ wall2
+        LDA odd
+        BNE wall3
+wall2:  LDA even
+wall3:  STA INVFLG
         LDA #SPACE
         JSR COUT
         INX
@@ -136,6 +149,7 @@ wall1:  LDA #1
         CMP #ROWS
         BNE wall
 
+        JSR SETINV
         LDA #PADROW
         STA CV
         LDA px
@@ -381,6 +395,9 @@ wait1:  DEY
 ; --- data -------------------------------------------------------------------
 
 rowstart: .byte 0, 40, 80, 120, 160
+; orange, purple, green, blue, white, for even and odd byte columns
+evens:    .byte $AA, $55, $2A, $D5, $7F
+odds:     .byte $D5, $2A, $55, $AA, $7F
 
 messages:
 msg_score: .byte 'S','C','O','R','E',':',' ',0
@@ -406,4 +423,6 @@ pressed: .res 1
 count:  .res 1
 tmp:    .res 1
 letter: .res 1
+even:   .res 1
+odd:    .res 1
 bricks: .res ROWS*40

@@ -111,6 +111,9 @@ together reads the [matrix](hardware.md#keyboard) itself.
 
 The manual says `$32` is ANDed with characters, as on an Apple II. This ROM
 exclusive-ORs it onto each row of the glyph. The two values above do what the
-manual says either way.
+manual says either way. Other values work as dot patterns, so on a colour screen
+a space prints as a block of colour (`POKE 50,n` in BASIC), as the Breakout
+examples do for their bricks: 85 or 42 give purple and green, 213 or 170 blue and
+orange, depending on whether the column is even or odd.
 
 While listing, Ctrl-S pauses and Ctrl-Q continues.
