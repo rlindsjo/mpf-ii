@@ -19,6 +19,13 @@ public final class TapeContents {
     public record Entry(Kind kind, String name, int bytes) {
     }
 
+    /**
+     * An entry and where it is: it starts at block number {@code block} of the
+     * tape, and {@code address} is where a named item was saved from, or -1.
+     */
+    public record Place(Entry entry, int block, int address) {
+    }
+
     // A record: name (6), last record number, record number, data.
     private static final int NAME_LENGTH = 6;
     private static final int NUMBER = 7;
@@ -30,24 +37,36 @@ public final class TapeContents {
     }
 
     public static List<Entry> of(List<byte[]> blocks) {
-        List<Entry> entries = new ArrayList<>();
+        return places(blocks).stream().map(Place::entry).toList();
+    }
+
+    public static List<Place> places(List<byte[]> blocks) {
+        List<Place> places = new ArrayList<>();
         for (int i = 0; i < blocks.size(); i++) {
             byte[] block = blocks.get(i);
             if (isRecord(block)) {
                 // Record 0 holds only the addresses; the others add to it.
                 if (block[NUMBER] == 0) {
-                    entries.add(new Entry(Kind.NAMED, name(block), 0));
-                } else if (!entries.isEmpty() && entries.getLast().kind() == Kind.NAMED) {
-                    Entry entry = entries.removeLast();
-                    entries.add(new Entry(Kind.NAMED, entry.name(), entry.bytes() + block.length - HEADER));
+                    places.add(new Place(new Entry(Kind.NAMED, name(block), 0), i, address(block)));
+                } else if (!places.isEmpty() && places.getLast().entry().kind() == Kind.NAMED) {
+                    Place place = places.removeLast();
+                    Entry entry = place.entry();
+                    places.add(new Place(new Entry(Kind.NAMED, entry.name(), entry.bytes() + block.length - HEADER),
+                            place.block(), place.address()));
                 }
             } else if (i + 1 < blocks.size() && isAppleProgram(block, blocks.get(i + 1))) {
-                entries.add(new Entry(Kind.APPLE_BASIC, "", blocks.get(++i).length));
+                places.add(new Place(new Entry(Kind.APPLE_BASIC, "", blocks.get(i + 1).length), i, -1));
+                i++;
             } else {
-                entries.add(new Entry(Kind.DATA, "", block.length));
+                places.add(new Place(new Entry(Kind.DATA, "", block.length), i, -1));
             }
         }
-        return entries;
+        return places;
+    }
+
+    /** The first two bytes of record 0. */
+    private static int address(byte[] record) {
+        return record.length < HEADER + 2 ? -1 : (record[HEADER] & 0xFF) | (record[HEADER + 1] & 0xFF) << 8;
     }
 
     /** Names are stored in screen characters, which have the high bit set. */

@@ -91,15 +91,16 @@ public final class Main {
         });
         refresh.start();
 
-        JMenuBar menus = menu(() -> {
+        Runnable reset = () -> {
             machine.reset();
             pause.setSelected(false);
             window.setTitle(TITLE);
             refresh.start();
-        }, renderer, machine);
+        };
+        JMenuBar menus = menu(reset, renderer, machine);
         menus.getMenu(0).add(pause, 1);
         menus.add(editMenu(window, machine));
-        TapeMenu tapes = new TapeMenu(window, machine);
+        TapeMenu tapes = new TapeMenu(window, machine, reset);
         if (tape != null) {
             tapes.insert(tape);
         }

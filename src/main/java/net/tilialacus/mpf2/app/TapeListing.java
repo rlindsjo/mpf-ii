@@ -1,6 +1,7 @@
 package net.tilialacus.mpf2.app;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import net.tilialacus.mpf2.core.TapeContents.Entry;
 
@@ -11,19 +12,20 @@ final class TapeListing {
     }
 
     static String of(List<Entry> entries) {
-        if (entries.isEmpty()) {
-            return "The tape is empty.";
-        }
-        StringBuilder text = new StringBuilder();
-        for (int i = 0; i < entries.size(); i++) {
-            Entry entry = entries.get(i);
-            String title = switch (entry.kind()) {
-                case NAMED -> entry.name().isEmpty() ? "(no name)" : entry.name();
-                case APPLE_BASIC -> "(BASIC, Apple II format)";
-                case DATA -> "(data)";
-            };
-            text.append("%d. %s - %d bytes%n".formatted(i + 1, title, entry.bytes()));
-        }
-        return text.toString();
+        return entries.isEmpty() ? "The tape is empty." : String.join("\n", lines(entries));
+    }
+
+    /** One line for each entry, numbered. */
+    static List<String> lines(List<Entry> entries) {
+        return IntStream.range(0, entries.size()).mapToObj(i -> line(i + 1, entries.get(i))).toList();
+    }
+
+    private static String line(int number, Entry entry) {
+        String title = switch (entry.kind()) {
+            case NAMED -> entry.name().isEmpty() ? "(no name)" : entry.name();
+            case APPLE_BASIC -> "(BASIC, Apple II format)";
+            case DATA -> "(data)";
+        };
+        return "%d. %s - %d bytes".formatted(number, title, entry.bytes());
     }
 }

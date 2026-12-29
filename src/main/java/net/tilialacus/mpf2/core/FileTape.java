@@ -90,6 +90,14 @@ public final class FileTape implements Tape {
         position = HEADER.length;
     }
 
+    /** Winds to block number {@code block}, counting from 0. */
+    public void seek(int block) {
+        rewind();
+        for (int i = 0; i < block; i++) {
+            read();
+        }
+    }
+
     /** The whole file, checked for the header; empty if there is no file yet. */
     private byte[] contents() {
         byte[] tape;

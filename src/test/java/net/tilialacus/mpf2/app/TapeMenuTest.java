@@ -22,7 +22,7 @@ class TapeMenuTest {
     void aTapeGivenAtStartIsShownAsInserted() throws IOException {
         Optional<SystemRom> rom = SystemRom.fromClasspath();
         assumeTrue(rom.isPresent(), "system ROM is not available");
-        TapeMenu menu = new TapeMenu(null, new Mpf2Machine(rom.get()));
+        TapeMenu menu = new TapeMenu(null, new Mpf2Machine(rom.get()), () -> { });
 
         menu.insert(new File("worm.tape"));
 

@@ -3,17 +3,21 @@ package net.tilialacus.mpf2.app;
 import java.awt.Component;
 import java.io.File;
 import java.io.UncheckedIOException;
+import java.util.List;
 
 import javax.swing.JFileChooser;
+import javax.swing.JList;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
+import javax.swing.ListSelectionModel;
 
 import net.tilialacus.mpf2.core.FileTape;
 import net.tilialacus.mpf2.core.Mpf2Machine;
 import net.tilialacus.mpf2.core.TapeContents;
+import net.tilialacus.mpf2.core.TapeContents.Entry;
+import net.tilialacus.mpf2.core.TapeContents.Place;
 
 /** Choosing the file that SAVE and LOAD use. */
 final class TapeMenu extends JMenu {
@@ -27,9 +31,13 @@ final class TapeMenu extends JMenu {
     private transient FileTape inserted;
     private File last;
 
-    TapeMenu(Component parent, Mpf2Machine machine) {
+    private final transient Runnable reset;
+
+    /** {@code reset} presses the machine's Reset key, and sees that it is running. */
+    TapeMenu(Component parent, Mpf2Machine machine, Runnable reset) {
         super("Tape");
         this.machine = machine;
+        this.reset = reset;
         JMenuItem insert = new JMenuItem("Insert...");
         enableTapeItems(false);
 
@@ -49,7 +57,7 @@ final class TapeMenu extends JMenu {
             setText("Tape");
             enableTapeItems(false);
         });
-        contents.addActionListener(event -> showContents(parent, inserted));
+        contents.addActionListener(event -> showContents(parent));
 
         add(insert);
         add(contents);
@@ -77,12 +85,34 @@ final class TapeMenu extends JMenu {
         return last != null ? last : new File(startedIn, "programs.tape");
     }
 
-    private static void showContents(Component parent, FileTape tape) {
+    private void showContents(Component parent) {
         try {
-            JTextArea list = new JTextArea(TapeListing.of(TapeContents.of(tape.blocks())), 12, 36);
-            list.setEditable(false);
-            JOptionPane.showMessageDialog(parent, new JScrollPane(list), "Tape contents",
-                    JOptionPane.PLAIN_MESSAGE);
+            List<Place> places = TapeContents.places(inserted.blocks());
+            List<Entry> entries = places.stream().map(Place::entry).toList();
+            if (entries.isEmpty()) {
+                JOptionPane.showMessageDialog(parent, TapeListing.of(entries), "Tape contents",
+                        JOptionPane.PLAIN_MESSAGE);
+                return;
+            }
+            JList<String> list = new JList<>(TapeListing.lines(entries).toArray(String[]::new));
+            list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            list.setSelectedIndex(0);
+            list.setVisibleRowCount(12);
+            String[] choices = {"Load and Run", "Load", "Close"};
+            int choice = JOptionPane.showOptionDialog(parent, new JScrollPane(list), "Tape contents",
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, choices, choices[0]);
+            if (choice != 0 && choice != 1) {
+                return;
+            }
+            Place place = places.get(list.getSelectedIndex());
+            if (!TapeLoader.canLoad(place)) {
+                JOptionPane.showMessageDialog(parent, "That is data, not a program.", "Tape contents",
+                        JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            // Back to the BASIC prompt, whatever was going on.
+            reset.run();
+            TapeLoader.load(machine, inserted, place, choice == 0);
         } catch (UncheckedIOException e) {
             JOptionPane.showMessageDialog(parent, e.getCause().getMessage(), "Tape contents",
                     JOptionPane.ERROR_MESSAGE);

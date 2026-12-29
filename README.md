@@ -79,6 +79,11 @@ To start with a tape already inserted, name it:
 
     ./gradlew run --args="games.tape"
 
+## Loading from the list
+
+Tape > Contents... lists what is on the tape. Pick one and choose Load and Run,
+or Load. The emulator presses Reset and types the commands for you.
+
 ## The games tape
 
 `examples/games.tape` holds every example game:
