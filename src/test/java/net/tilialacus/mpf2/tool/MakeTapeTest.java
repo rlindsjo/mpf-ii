@@ -50,6 +50,7 @@ class MakeTapeTest {
         assertEquals(1, run(file("t.tape"), "X", file("missing.bin"), "zz"));
 
         assertFalse(Files.exists(directory.resolve("t.tape")));
+        assertTrue(messages.toString().startsWith("mktape: no such file:"));
     }
 
     @Test

@@ -5,6 +5,7 @@ import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -45,6 +46,9 @@ public final class MakeTape {
             blocks.forEach(file::write);
             out.println("Added " + name.toUpperCase(Locale.ROOT) + " to " + tape);
             return 0;
+        } catch (NoSuchFileException e) {
+            err.println("mktape: no such file: " + e.getMessage());
+            return 1;
         } catch (IOException | UncheckedIOException | IllegalArgumentException | IllegalStateException e) {
             err.println("mktape: " + e.getMessage() + (e.getCause() == null ? "" : ": " + e.getCause()));
             return 1;
