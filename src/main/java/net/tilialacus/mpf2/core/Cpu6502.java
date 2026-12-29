@@ -171,6 +171,27 @@ public final class Cpu6502 {
             case 0xC0 -> { compare(y, bus.read(immediate())); yield 2; }
             case 0xC4 -> { compare(y, bus.read(zeroPage())); yield 3; }
             case 0xCC -> { compare(y, bus.read(absolute())); yield 4; }
+            // Shifts and rotates
+            case 0x0A -> { a = asl(a); yield 2; }
+            case 0x06 -> modify(zeroPage(), this::asl, 5);
+            case 0x16 -> modify(zeroPageX(), this::asl, 6);
+            case 0x0E -> modify(absolute(), this::asl, 6);
+            case 0x1E -> modify(absoluteX(), this::asl, 7);
+            case 0x2A -> { a = rol(a); yield 2; }
+            case 0x26 -> modify(zeroPage(), this::rol, 5);
+            case 0x36 -> modify(zeroPageX(), this::rol, 6);
+            case 0x2E -> modify(absolute(), this::rol, 6);
+            case 0x3E -> modify(absoluteX(), this::rol, 7);
+            case 0x4A -> { a = lsr(a); yield 2; }
+            case 0x46 -> modify(zeroPage(), this::lsr, 5);
+            case 0x56 -> modify(zeroPageX(), this::lsr, 6);
+            case 0x4E -> modify(absolute(), this::lsr, 6);
+            case 0x5E -> modify(absoluteX(), this::lsr, 7);
+            case 0x6A -> { a = ror(a); yield 2; }
+            case 0x66 -> modify(zeroPage(), this::ror, 5);
+            case 0x76 -> modify(zeroPageX(), this::ror, 6);
+            case 0x6E -> modify(absolute(), this::ror, 6);
+            case 0x7E -> modify(absoluteX(), this::ror, 7);
             default -> {
                 pc = opcodeAddress;
                 throw new IllegalStateException(
@@ -371,5 +392,31 @@ public final class Cpu6502 {
     private void compare(int register, int value) {
         setFlag(CARRY, register >= value);
         setNZ((register - value) & 0xFF);
+    }
+
+    private int shiftLeft(int value, int carryIn) {
+        setFlag(CARRY, (value & 0x80) != 0);
+        return setNZ(((value << 1) | carryIn) & 0xFF);
+    }
+
+    private int shiftRight(int value, int carryIn) {
+        setFlag(CARRY, (value & 0x01) != 0);
+        return setNZ((value >> 1) | (carryIn << 7));
+    }
+
+    private int asl(int value) {
+        return shiftLeft(value, 0);
+    }
+
+    private int rol(int value) {
+        return shiftLeft(value, p & CARRY);
+    }
+
+    private int lsr(int value) {
+        return shiftRight(value, 0);
+    }
+
+    private int ror(int value) {
+        return shiftRight(value, p & CARRY);
     }
 }
