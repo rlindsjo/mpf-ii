@@ -16,6 +16,14 @@ application {
     mainClass = 'net.tilialacus.mpf2.app.Main'
 }
 
+// ./gradlew -q mktape --args="games.tape CANNON cannon.bas"
+tasks.register('mktape', JavaExec) {
+    description = 'Appends a BASIC listing or a binary file to a tape.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'net.tilialacus.mpf2.tool.MakeTape'
+    workingDir = projectDir
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'

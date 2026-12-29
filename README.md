@@ -56,6 +56,23 @@ The file is `MPFT`, a version byte, then records of type, 2 byte length (low
 first) and payload. `D` records are tape blocks. `N` records are free-form names
 for tools to add; the emulator skips them.
 
+## Making tapes
+
+`mktape` appends one program to a tape, creating the file if needed:
+
+    ./gradlew -q mktape --args="games.tape CANNON cannon.bas"
+    ./gradlew -q mktape --args="games.tape CODE code.bin 4000"
+
+A `.bas` listing needs a line number on every line. It is typed into the ROM
+and saved with `SAVE T`; load it with `LOAD T "CANNON"`.
+
+A binary is stored with its hex load address. Load and start it from the
+monitor, giving the first and last address:
+
+    CALL -159
+    4000.40FFR "CODE"
+    4000G
+
 ## ROM
 
 The system ROM is not included. See `src/main/resources/roms/README.md`.
