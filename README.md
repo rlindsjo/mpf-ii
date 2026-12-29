@@ -49,6 +49,9 @@ it on before starting the game.
 Machine > 50 Hz (PAL) or 60 Hz (NTSC) sets how often the screen is scanned. It
 starts at 50 Hz, as in Europe. Programs run at the same speed with either.
 
+Machine > Soft Colour shows colour in steps of two dots, nearer to what a
+television resolves, so that areas of different colours line up.
+
 ## Keyboard
 
 Type as usual: the character your layout produces is what the MPF-II gets.

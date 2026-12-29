@@ -106,9 +106,12 @@ public final class Main {
         persistence.addActionListener(event -> renderer.setPersistence(persistence.isSelected()));
         JCheckBoxMenuItem floatingBus = new JCheckBoxMenuItem("Floating Bus");
         floatingBus.addActionListener(event -> machine.setFloatingBus(floatingBus.isSelected()));
+        JCheckBoxMenuItem softColour = new JCheckBoxMenuItem("Soft Colour");
+        softColour.addActionListener(event -> renderer.setSoftColour(softColour.isSelected()));
         JMenu menu = new JMenu("Machine");
         menu.add(item);
         menu.add(monochrome);
+        menu.add(softColour);
         menu.add(persistence);
         menu.add(floatingBus);
         menu.addSeparator();

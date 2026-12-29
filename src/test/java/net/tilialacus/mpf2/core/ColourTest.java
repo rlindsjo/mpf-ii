@@ -57,6 +57,30 @@ class ColourTest {
         assertEquals(List.of(WHITE, WHITE, BLACK, WHITE, WHITE), firstDots(bus(0x1B), 5));
     }
 
+    @Test
+    void softColourLinesUpEvenAndOddColumnColours() {
+        // Purple on columns 2 and 4, then green on the same row of another picture on 3 and 5.
+        for (int bytes : new int[] {0x14, 0x28}) {
+            HiRes.decodeColour(bus(bytes), pixels);
+
+            HiRes.softenColour(pixels);
+
+            HiResColour colour = bytes == 0x14 ? PURPLE : GREEN;
+            assertEquals(List.of(BLACK, BLACK, colour, colour, colour, colour, BLACK),
+                    List.of(Arrays.copyOf(pixels, 7)));
+        }
+    }
+
+    @Test
+    void softColourLeavesWhiteAlone() {
+        HiRes.decodeColour(bus(0x0E), pixels);
+
+        HiRes.softenColour(pixels);
+
+        assertEquals(List.of(BLACK, WHITE, WHITE, WHITE, BLACK),
+                List.of(Arrays.copyOf(pixels, 5)));
+    }
+
     /** The ROM's own block colours decode as the manual names them. */
     @Test
     void basicsLowResolutionColoursComeOutAsNamed() {

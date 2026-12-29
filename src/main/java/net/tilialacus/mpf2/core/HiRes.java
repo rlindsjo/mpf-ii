@@ -86,6 +86,23 @@ public final class HiRes {
         }
     }
 
+    /**
+     * Gives colour only half the sharpness of the dots, roughly as a television
+     * does: a coloured dot also covers the black other dot of its pair (columns
+     * 0 and 1, 2 and 3, and so on). Areas of different colours then line up.
+     */
+    public static void softenColour(HiResColour[] pixels) {
+        for (int even = 0; even < pixels.length; even += 2) {
+            HiResColour left = pixels[even];
+            HiResColour right = pixels[even + 1];
+            if (right == HiResColour.BLACK && left != HiResColour.WHITE) {
+                pixels[even + 1] = left;
+            } else if (left == HiResColour.BLACK && right != HiResColour.WHITE) {
+                pixels[even] = right;
+            }
+        }
+    }
+
     /** Copies screen line {@code y} of the page being shown into a picture. */
     static void copyLine(Mpf2Bus bus, int y, byte[] video) {
         int row = rowAddress(bus.switches().pageTwo() ? PAGE_TWO : PAGE_ONE, y);

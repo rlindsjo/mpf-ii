@@ -20,6 +20,7 @@ final class FrameRenderer {
             new BufferedImage(HiRes.WIDTH, HiRes.HEIGHT, BufferedImage.TYPE_INT_RGB);
     private boolean monochromeMonitor;
     private boolean persistence;
+    private boolean softColour;
 
     /** As with a black and white monitor plugged in: the machine's colour switch has no effect. */
     void setMonochromeMonitor(boolean monochrome) {
@@ -33,6 +34,11 @@ final class FrameRenderer {
      */
     void setPersistence(boolean on) {
         persistence = on;
+    }
+
+    /** Colour less sharp than the dots, see {@link HiRes#softenColour}. */
+    void setSoftColour(boolean on) {
+        softColour = on;
     }
 
     /** Redraws from memory as it is now, and returns the image, which is reused between calls. */
@@ -60,6 +66,9 @@ final class FrameRenderer {
     }
 
     private BufferedImage paint(boolean colour) {
+        if (colour && softColour) {
+            HiRes.softenColour(colours);
+        }
         int[] rgb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         for (int i = 0; i < rgb.length; i++) {
             int lit = colour ? rgb(colours[i]) : pixels[i] ? FOREGROUND : BACKGROUND;
