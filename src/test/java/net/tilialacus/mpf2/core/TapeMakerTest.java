@@ -71,6 +71,24 @@ class TapeMakerTest {
     }
 
     @Test
+    void aVeryShortLastPageIsListedAndLoaded() {
+        byte[] data = new byte[257];
+        data[256] = 0x60;
+        List<byte[]> blocks = TapeMaker.binary("A", 0x4000, data);
+        assertEquals(List.of(new TapeContents.Entry(TapeContents.Kind.NAMED, "A", 257)), TapeContents.of(blocks));
+
+        FileTape tape = new FileTape(directory.resolve("short.tape"));
+        blocks.forEach(tape::write);
+        Mpf2Machine machine = new Mpf2Machine(rom());
+        machine.insertTape(tape);
+        machine.run(2L * Mpf2Machine.CLOCK_HZ);
+        PastedText.of("CALL -159\n4000.4100R \"A\"\n").strokes().forEach(machine.typist()::type);
+        machine.run(20L * Mpf2Machine.CLOCK_HZ);
+
+        assertEquals(0x60, machine.bus().read(0x4100));
+    }
+
+    @Test
     void aListingBecomesAProgramThatLoadsAndRuns() {
         FileTape tape = new FileTape(directory.resolve("basic.tape"));
         TapeMaker.basic(rom(), "SUM", "10 A = 20\n\n20 POKE 768, A + 22\n").forEach(tape::write);

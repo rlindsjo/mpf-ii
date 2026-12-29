@@ -23,7 +23,7 @@ public final class TapeContents {
     private static final int NAME_LENGTH = 6;
     private static final int NUMBER = 7;
     private static final int HEADER = 8;
-    private static final int SHORTEST_RECORD = 12;
+    private static final int SHORTEST_RECORD = HEADER + 1; // the last part of a program
     private static final int APPLE_HEADER = 3;
 
     private TapeContents() {

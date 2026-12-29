@@ -43,8 +43,8 @@ final class TapeTrap {
     private static final int CHECKSUM = 0x2E;
     private static final int WANTED_NAME = 0x0474;
     private static final int BLANK = 0xA0;
-    /** A header and the program's two addresses, the shortest record. */
-    private static final int SHORTEST_RECORD = 12;
+    /** A header and one byte: the last part of a program can be that short. */
+    private static final int SHORTEST_RECORD = 9;
 
     private final Bus bus;
     private final Cpu6502 cpu;
