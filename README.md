@@ -51,7 +51,8 @@ starts at 50 Hz, as in Europe. Programs run at the same speed with either.
 
 The Machine menu has three colour styles. Sharp shows every dot. Soft shows
 colour in steps of two dots, so that areas of different colours line up. Smooth
-blurs colour sideways more than brightness, nearer to a television.
+blurs colour sideways more than brightness, nearer to a television, and is the
+one chosen at start.
 
 ## Keyboard
 

@@ -59,6 +59,7 @@ public final class Main {
     private static void run(Mpf2Machine machine) {
         FrameRenderer renderer = new FrameRenderer();
         renderer.setPersistence(true);
+        renderer.setColourStyle(ColourStyle.SMOOTH);
         ScreenPanel screen = new ScreenPanel(renderer.render(machine.screen()), SCALE);
         JFrame window = open(screen, TITLE);
 
@@ -114,7 +115,7 @@ public final class Main {
         menu.addSeparator();
         ButtonGroup styles = new ButtonGroup();
         for (ColourStyle style : ColourStyle.values()) {
-            JRadioButtonMenuItem choice = new JRadioButtonMenuItem(style.label, style == ColourStyle.SHARP);
+            JRadioButtonMenuItem choice = new JRadioButtonMenuItem(style.label, style == ColourStyle.SMOOTH);
             choice.addActionListener(event -> renderer.setColourStyle(style));
             styles.add(choice);
             menu.add(choice);

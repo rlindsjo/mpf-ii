@@ -73,6 +73,7 @@ final class FrameRenderer {
             fresh[i] = colour ? rgb(colours[i]) : pixels[i] ? FOREGROUND : BACKGROUND;
         }
         if (colour && colourStyle == ColourStyle.SMOOTH) {
+            brightenLoneDots();
             TelevisionFilter.apply(fresh, HiRes.WIDTH);
         }
         int[] rgb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
@@ -80,6 +81,24 @@ final class FrameRenderer {
             rgb[i] = persistence ? glow(fresh[i], rgb[i]) : fresh[i];
         }
         return image;
+    }
+
+    /**
+     * A thin upright stroke is a column of dots with black on both sides, which
+     * the blur would leave dim. They are made paler beforehand; areas of colour,
+     * whose dots have colour beside them, keep their shade.
+     */
+    private void brightenLoneDots() {
+        for (int i = 0; i < fresh.length; i++) {
+            int x = i % HiRes.WIDTH;
+            boolean alone = colours[i] != HiResColour.BLACK && colours[i] != HiResColour.WHITE
+                    && (x == 0 || colours[i - 1] == HiResColour.BLACK)
+                    && (x == HiRes.WIDTH - 1 || colours[i + 1] == HiResColour.BLACK);
+            if (alone) {
+                // Halfway to white.
+                fresh[i] = ((fresh[i] >>> 1) & 0x7F7F7F) + 0x7F7F7F;
+            }
+        }
     }
 
     /** The brighter, channel by channel, of the new dot and half the old one. */
