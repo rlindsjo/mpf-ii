@@ -51,6 +51,7 @@ public final class Typist implements Keystrokes {
     /** Cycles since the last stroke went down or came up. */
     private int elapsed = PASTE_PATIENCE;
     private int sinceRead;
+    private int sincePolled = PATIENCE;
     private int readsSeen;
 
     Typist(KeyboardMatrix matrix) {
@@ -108,12 +109,22 @@ public final class Typist implements Keystrokes {
         waiting.clear();
         held = null;
         elapsed = PASTE_PATIENCE;
+        sincePolled = PATIENCE;
         matrix.releaseAll();
+    }
+
+    /**
+     * A program read the matrix itself, not through the ROM's keyboard routine.
+     * Games do that, and want to see keys go down and up when they really do.
+     */
+    void polledByProgram() {
+        sincePolled = 0;
     }
 
     /** Advances by a number of CPU cycles. */
     void tick(int cycles) {
         elapsed = Math.min(elapsed + cycles, PASTE_PATIENCE);
+        sincePolled = Math.min(sincePolled + cycles, PATIENCE);
         dropGlances(cycles);
         if (held != null) {
             if ((held.lifted || !waiting.isEmpty())
@@ -142,7 +153,8 @@ public final class Typist implements Keystrokes {
     }
 
     private boolean registered(int reads, int enough, int minimumCycles, int patience) {
-        return elapsed >= patience || (reads >= enough && elapsed >= minimumCycles);
+        boolean read = reads >= enough || sincePolled < PATIENCE;
+        return elapsed >= patience || (read && elapsed >= minimumCycles);
     }
 
     private void restartClock() {

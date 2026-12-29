@@ -186,6 +186,18 @@ class TypistTest {
     }
 
     @Test
+    void aProgramThatPollsSeesKeysComeUpAtOnce() {
+        typist.press(1, Set.of(Key.A));
+        typist.tick(1);
+        typist.polledByProgram();
+        typist.release(1);
+
+        typist.tick(Typist.MIN_HOLD);
+
+        assertEquals(0, down());
+    }
+
+    @Test
     void clearDropsHeldAndWaitingKeys() {
         typist.press(1, Set.of(Key.A));
         typist.tick(1);

@@ -5,6 +5,10 @@ public final class Mpf2Machine {
 
     public static final int CLOCK_HZ = 1_021_800;
 
+    /** The ROM's keyboard scan, from its first instruction to just past its last. */
+    private static final int SCAN_START = 0xF043;
+    private static final int SCAN_END = 0xF0B6;
+
     private final Mpf2Bus bus;
     private final Cpu6502 cpu;
     private final Typist typist;
@@ -64,7 +68,12 @@ public final class Mpf2Machine {
             if (tape != null && trapsTape && !bus.switches().ramBank()) {
                 tapeTrap.intercept(tape);
             }
+            int at = cpu.pc();
+            int scans = bus.keyboard().scans();
             int step = cpu.step();
+            if (scans != bus.keyboard().scans() && (at < SCAN_START || at >= SCAN_END)) {
+                typist.polledByProgram();
+            }
             typist.tick(step);
             done += step;
         }
