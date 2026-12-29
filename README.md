@@ -79,6 +79,24 @@ To start with a tape already inserted, name it:
 
     ./gradlew run --args="games.tape"
 
+## The games tape
+
+`examples/games.tape` holds every example game:
+
+    ./gradlew run --args="examples/games.tape"
+
+Then `LOADT` one of these, and `RUN`:
+
+| Name | Game |
+| --- | --- |
+| `BREAK` | Breakout in BASIC |
+| `BRKTXT` | Breakout in machine code, with the ROM's text |
+| `BRKOUT` | Breakout in machine code, drawing its own pixels |
+| `WORM` | Worm |
+
+After changing an example, rebuild it with `./gradlew examplesTape`. `SAVE`
+writes to whichever tape is inserted, so use one of your own for that.
+
 ## Keyboard
 
 Type as usual: the character your layout produces is what the MPF-II gets.

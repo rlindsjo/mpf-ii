@@ -24,6 +24,14 @@ tasks.register('mktape', JavaExec) {
     workingDir = projectDir
 }
 
+// Rebuilds examples/games.tape after a change to an example.
+tasks.register('examplesTape', JavaExec) {
+    description = 'Writes the tape holding every example game.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'net.tilialacus.mpf2.tool.ExamplesTape'
+    workingDir = projectDir
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'

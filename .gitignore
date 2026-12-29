@@ -13,3 +13,5 @@ mpf2.zip
 
 # Tapes hold your own saved programs.
 *.tape
+# except the one with the examples, built by ./gradlew examplesTape
+!examples/games.tape
