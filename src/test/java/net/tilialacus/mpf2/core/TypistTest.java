@@ -37,14 +37,16 @@ class TypistTest {
 
     /** Lets the held stroke be read for long enough. */
     private void readKey() {
-        machineScans(Typist.KEY_READS);
         typist.tick(Typist.MIN_HOLD);
+        machineScans(Typist.KEY_READS);
+        typist.tick(1);
     }
 
     /** Lets the empty matrix be seen for long enough. */
     private void readGap() {
-        machineScans(Typist.EMPTY_READS);
         typist.tick(Typist.MIN_GAP);
+        machineScans(Typist.EMPTY_READS);
+        typist.tick(1);
     }
 
     @Test
@@ -59,11 +61,37 @@ class TypistTest {
     void aKeyStaysDownUntilTheMachineHasReadIt() {
         tap(1, Key.A);
         typist.tick(1);
+        typist.tick(Typist.PATIENCE / 2);
 
         machineScans(Typist.KEY_READS - 1);
-        typist.tick(Typist.PATIENCE / 2);
+        typist.tick(1);
         assertEquals(A_DOWN, matrix.scan(0x02, false)); // the last read needed
         typist.tick(1);
+        assertEquals(0, down());
+    }
+
+    @Test
+    void occasionalGlancesDoNotCountAsReadingTheKey() {
+        tap(1, Key.A);
+        typist.tick(1);
+
+        for (int glance = 0; glance < 2 * Typist.KEY_READS; glance++) {
+            machineScans(1);
+            typist.tick(1);
+            typist.tick(Typist.QUIET);
+        }
+
+        assertEquals(A_DOWN, down());
+    }
+
+    @Test
+    void pastedKeysWaitLongerForTheMachine() {
+        typist.type(Set.of(Key.A));
+        typist.tick(1);
+
+        typist.tick(Typist.PATIENCE);
+        assertEquals(A_DOWN, down());
+        typist.tick(Typist.PASTE_PATIENCE);
         assertEquals(0, down());
     }
 
@@ -124,6 +152,20 @@ class TypistTest {
         readKey();
         readGap();
 
+        assertEquals(0, down());
+    }
+
+    @Test
+    void queuedStrokesPlayInOrderAndLetGo() {
+        typist.type(Set.of(Key.A));
+        typist.type(Set.of(Key.B));
+        typist.tick(1);
+        assertEquals(A_DOWN, down());
+
+        readKey();
+        readGap();
+        assertEquals(B_DOWN, down());
+        readKey();
         assertEquals(0, down());
     }
 

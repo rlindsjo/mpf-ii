@@ -19,6 +19,10 @@ public final class Typist implements Keystrokes {
     static final int MIN_GAP = Mpf2Machine.CLOCK_HZ / 50;
     /** When to give up on a program that does not read the keyboard. */
     static final int PATIENCE = Mpf2Machine.CLOCK_HZ; // 1 s
+    /** Longer for pasted text, which may follow a command with much output. */
+    static final int PASTE_PATIENCE = 60 * Mpf2Machine.CLOCK_HZ;
+    /** Reads further apart than this are passing glances, and do not add up. */
+    static final int QUIET = 3000;
     /*
      * The ROM also glances at the keyboard for Ctrl-C and Ctrl-S, so these are
      * well above the few reads that causes.
@@ -26,14 +30,18 @@ public final class Typist implements Keystrokes {
     static final int KEY_READS = 12;
     static final int EMPTY_READS = 8;
 
+    private static final int NO_SOURCE = -1;
+
     private static final class Stroke {
         private final int source;
         private final Set<Key> keys;
+        private final int patience;
         private boolean lifted;
 
-        private Stroke(int source, Set<Key> keys) {
+        private Stroke(int source, Set<Key> keys, int patience) {
             this.source = source;
             this.keys = keys;
+            this.patience = patience;
         }
     }
 
@@ -41,10 +49,24 @@ public final class Typist implements Keystrokes {
     private final Deque<Stroke> waiting = new ArrayDeque<>();
     private Stroke held;
     /** Cycles since the last stroke went down or came up. */
-    private int elapsed = PATIENCE;
+    private int elapsed = PASTE_PATIENCE;
+    private int sinceRead;
+    private int readsSeen;
 
     Typist(KeyboardMatrix matrix) {
         this.matrix = matrix;
+    }
+
+    /** Whether any stroke is still to be played or let go. */
+    public boolean busy() {
+        return held != null || !waiting.isEmpty();
+    }
+
+    /** Queues a stroke that no host key holds, as when pasting. */
+    public void type(Set<Key> keys) {
+        Stroke stroke = new Stroke(NO_SOURCE, Set.copyOf(keys), PASTE_PATIENCE);
+        stroke.lifted = true;
+        waiting.add(stroke);
     }
 
     /** Repeats from a source are ignored until it has been released. */
@@ -53,7 +75,7 @@ public final class Typist implements Keystrokes {
         if (isDown(held, source) || waiting.stream().anyMatch(s -> isDown(s, source))) {
             return;
         }
-        waiting.add(new Stroke(source, Set.copyOf(keys)));
+        waiting.add(new Stroke(source, Set.copyOf(keys), PATIENCE));
     }
 
     @Override
@@ -76,33 +98,48 @@ public final class Typist implements Keystrokes {
     void clear() {
         waiting.clear();
         held = null;
-        elapsed = PATIENCE;
+        elapsed = PASTE_PATIENCE;
         matrix.releaseAll();
     }
 
     /** Advances by a number of CPU cycles. */
     void tick(int cycles) {
-        elapsed = Math.min(elapsed + cycles, PATIENCE);
+        elapsed = Math.min(elapsed + cycles, PASTE_PATIENCE);
+        dropGlances(cycles);
         if (held != null) {
             if ((held.lifted || !waiting.isEmpty())
-                    && registered(matrix.keyReads(), KEY_READS, MIN_HOLD)) {
+                    && registered(matrix.keyReads(), KEY_READS, MIN_HOLD, held.patience)) {
                 held.keys.forEach(matrix::release);
                 held = null;
                 restartClock();
             }
-        } else if (!waiting.isEmpty() && registered(matrix.emptyReads(), EMPTY_READS, MIN_GAP)) {
+        } else if (!waiting.isEmpty()
+                && registered(matrix.emptyReads(), EMPTY_READS, MIN_GAP, waiting.peek().patience)) {
             held = waiting.remove();
             held.keys.forEach(matrix::press);
             restartClock();
         }
     }
 
-    private boolean registered(int reads, int enough, int minimumCycles) {
-        return elapsed >= PATIENCE || (reads >= enough && elapsed >= minimumCycles);
+    /** Forgets the reads counted so far if no more follow soon. */
+    private void dropGlances(int cycles) {
+        int reads = matrix.keyReads() + matrix.emptyReads();
+        sinceRead = reads == readsSeen ? Math.min(sinceRead + cycles, QUIET) : 0;
+        if (sinceRead >= QUIET) {
+            matrix.forgetReads();
+            reads = 0;
+        }
+        readsSeen = reads;
+    }
+
+    private boolean registered(int reads, int enough, int minimumCycles, int patience) {
+        return elapsed >= patience || (reads >= enough && elapsed >= minimumCycles);
     }
 
     private void restartClock() {
         elapsed = 0;
+        sinceRead = 0;
+        readsSeen = 0;
         matrix.forgetReads();
     }
 
