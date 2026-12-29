@@ -1,16 +1,24 @@
 package net.tilialacus.mpf2.core;
 
-/** The MPF-II memory map. */
+/**
+ * The MPF-II memory map: RAM up to $BFFF, I/O at $C000-$C0FF, and above that
+ * either the system ROM or the RAM underneath it.
+ */
 public final class Mpf2Bus implements Bus {
 
     private static final int IO_START = 0xC000;
-    private static final int ROM_START = 0xC100;
+    private static final int UPPER_START = 0xC100;
 
     private final byte[] ram = new byte[0x10000];
     private final SystemRom rom;
+    private final SoftSwitches switches = new SoftSwitches();
 
     public Mpf2Bus(SystemRom rom) {
         this.rom = rom;
+    }
+
+    public SoftSwitches switches() {
+        return switches;
     }
 
     @Override
@@ -19,7 +27,10 @@ public final class Mpf2Bus implements Bus {
         if (a < IO_START) {
             return ram[a] & 0xFF;
         }
-        return a >= ROM_START ? rom.read(a) : 0;
+        if (a < UPPER_START) {
+            return readIo(a);
+        }
+        return switches.ramBank() ? ram[a] & 0xFF : rom.read(a);
     }
 
     @Override
@@ -27,6 +38,27 @@ public final class Mpf2Bus implements Bus {
         int a = address & 0xFFFF;
         if (a < IO_START) {
             ram[a] = (byte) value;
+        } else if (a < UPPER_START) {
+            writeIo(a, value & 0xFF);
+        } else if (switches.ramBank()) {
+            ram[a] = (byte) value;
         }
+    }
+
+    private int readIo(int address) {
+        if (isSoftSwitch(address)) {
+            switches.access(address);
+        }
+        return 0;
+    }
+
+    private void writeIo(int address, int value) {
+        if (isSoftSwitch(address)) {
+            switches.access(address);
+        }
+    }
+
+    private static boolean isSoftSwitch(int address) {
+        return (address & 0xFFF0) == 0xC050;
     }
 }
