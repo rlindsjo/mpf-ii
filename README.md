@@ -36,6 +36,14 @@ The screen follows the machine's own switch: black and white at start, colour
 after `GR`, `HGR` or `HGR2`, and black and white again after `TEXT`. The shades
 are approximate. Machine > Black and White Monitor keeps it monochrome.
 
+## Pause
+
+Machine > Pause, Command+P on a Mac and the Pause key elsewhere, stops the
+machine. The menus still work, so the colour styles can be compared on a frozen
+picture.
+
+When a Breakout game ends, Space starts a new one.
+
 ## Following the beam
 
 Machine > Floating Bus makes a read of the speaker or a display switch return the
@@ -118,7 +126,7 @@ first, at the address its `.org` gives:
 `mktape` then prints what to type to load and start it from the monitor:
 
     CALL -159
-    4000.478FR "BRKOUT"
+    4000.47C5R "BRKOUT"
     4000G
 
 ## Assembler

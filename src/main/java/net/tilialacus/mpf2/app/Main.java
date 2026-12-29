@@ -64,11 +64,16 @@ public final class Main {
         JFrame window = open(screen, TITLE);
 
         ClockPacer pacer = new ClockPacer(System.nanoTime());
+        JCheckBoxMenuItem pause = pauseItem();
+        pause.addActionListener(event -> window.setTitle(pause.isSelected() ? TITLE + " - paused" : TITLE));
         Timer refresh = new Timer(FRAME_MILLIS, null);
         refresh.addActionListener(event -> {
             try {
+                // Asked for even when paused, so that no time is owed afterwards.
                 long cycles = pacer.cyclesUntil(System.nanoTime());
-                machine.run(machine.typist().pasting() ? cycles * PASTE_SPEED : cycles);
+                if (!pause.isSelected()) {
+                    machine.run(machine.typist().pasting() ? cycles * PASTE_SPEED : cycles);
+                }
             } catch (IllegalStateException | UncheckedIOException e) {
                 // An undocumented opcode or a bad tape file: freeze and say why.
                 refresh.stop();
@@ -81,9 +86,11 @@ public final class Main {
 
         JMenuBar menus = menu(() -> {
             machine.reset();
+            pause.setSelected(false);
             window.setTitle(TITLE);
             refresh.start();
         }, renderer, machine);
+        menus.getMenu(0).add(pause, 1);
         menus.add(editMenu(window, machine));
         menus.add(new TapeMenu(window, machine));
         window.setJMenuBar(menus);
@@ -132,6 +139,16 @@ public final class Main {
         JMenuBar bar = new JMenuBar();
         bar.add(menu);
         return bar;
+    }
+
+    private static JCheckBoxMenuItem pauseItem() {
+        JCheckBoxMenuItem pause = new JCheckBoxMenuItem("Pause");
+        // Command+P on a Mac. Ctrl+P belongs to the MPF-II.
+        boolean mac = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() == KeyEvent.META_DOWN_MASK;
+        pause.setAccelerator(mac
+                ? KeyStroke.getKeyStroke(KeyEvent.VK_P, KeyEvent.META_DOWN_MASK)
+                : KeyStroke.getKeyStroke(KeyEvent.VK_PAUSE, 0));
+        return pause;
     }
 
     private static JMenu editMenu(JFrame window, Mpf2Machine machine) {

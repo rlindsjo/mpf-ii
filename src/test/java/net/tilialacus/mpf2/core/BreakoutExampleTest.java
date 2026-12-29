@@ -114,4 +114,21 @@ class BreakoutExampleTest {
         run(20);
         assertTrue(lit(2, 6) < bricks, "no brick broke");
     }
+
+    @Test
+    void spaceStartsANewGameAfterGameOver() throws IOException {
+        start();
+        waitForTheWall();
+        machine.bus().keyboard().press(Key.A);
+        run(90);
+        machine.bus().keyboard().releaseAll();
+        run(1); // with no key down in between, the ROM sees no new keypress
+        assertTrue(!wallComplete(), "the game did not get going");
+
+        machine.bus().keyboard().press(Key.SPACE);
+        run(0.3);
+        machine.bus().keyboard().releaseAll();
+
+        waitForTheWall();
+    }
 }

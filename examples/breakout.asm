@@ -17,6 +17,8 @@ KEYCOLS = $C010         ; read: the keys down in those rows
 COLOUR  = $C050         ; touch: show the screen in colour
 KEYROW  = 2             ; the row with A and D
 KEY_A   = 32
+SPACEROW = 4            ; and the one with Space
+KEY_SPACE = 1
 KEY_D   = 8
 FONT    = $F200         ; in the ROM, 8 bytes a character, starting at @
 SCREEN  = $20           ; high byte of the screen at $2000
@@ -81,7 +83,28 @@ say:    LDA #15
         STA col
         LDA #96
         STA line
-        JMP text        ; and back to the monitor
+        JSR text
+        LDA #15
+        STA col
+        LDA #112
+        STA line
+        LDX #msg_again-messages
+        JSR text
+        JMP again
+
+; Space, let go first in case it was already down, starts a new game.
+again:  JSR spacebar
+        BNE again
+again1: JSR spacebar
+        BEQ again1
+        JMP start
+
+spacebar:
+        LDA #SPACEROW
+        STA KEYROWS
+        LDA KEYCOLS
+        AND #KEY_SPACE
+        RTS
 
 ; --- setting up -------------------------------------------------------------
 
@@ -658,6 +681,7 @@ msg_score: .byte 'S','C','O','R','E',' ',0
 msg_lives: .byte 'L','I','V','E','S',' ',0
 msg_over:  .byte 'G','A','M','E',' ','O','V','E','R',0
 msg_won:   .byte 'Y','O','U',' ','W','I','N','!',0
+msg_again: .byte 'P','R','E','S','S',' ','S','P','A','C','E',0
 
 ; --- variables --------------------------------------------------------------
 

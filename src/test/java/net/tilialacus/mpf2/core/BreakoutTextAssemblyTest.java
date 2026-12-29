@@ -73,4 +73,22 @@ class BreakoutTextAssemblyTest {
 
         assertEquals(0, game.peek("lives"));
     }
+
+    @Test
+    void spaceStartsANewGameAfterGameOver() throws IOException {
+        start();
+        game.hold(Key.A);
+        game.run(60);
+        assertEquals(0, game.peek("lives"));
+
+        game.hold(null);
+        game.run(1);
+        assertEquals(0, game.peek("lives"), "it waits for Space");
+        game.hold(Key.SPACE);
+        game.run(0.1);
+        game.hold(null);
+        game.run(1.5);
+
+        assertEquals(3, game.peek("lives"));
+    }
 }
