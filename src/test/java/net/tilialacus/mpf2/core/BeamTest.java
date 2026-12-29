@@ -1,0 +1,51 @@
+package net.tilialacus.mpf2.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class BeamTest {
+
+    private final Mpf2Bus bus = new Mpf2Bus(new SystemRom(new byte[SystemRom.SIZE]));
+    private final Beam beam = new Beam(bus);
+
+    private void scan(int lines) {
+        beam.advance(lines * Beam.CYCLES_PER_LINE);
+    }
+
+    private int shown(int y) {
+        return beam.video()[y * 40];
+    }
+
+    private void write(int y, int value) {
+        bus.write(HiRes.rowAddress(0x2000, y), value);
+    }
+
+    @Test
+    void aLineIsTakenWhenTheBeamPassesIt() {
+        write(0, 1);
+        write(100, 2);
+
+        scan(50);
+
+        assertEquals(1, shown(0));
+        assertEquals(0, shown(100));
+    }
+
+    @Test
+    void aChangeBehindTheBeamWaitsForTheNextPicture() {
+        scan(50);
+        write(10, 3);
+        scan(100);
+        assertEquals(0, shown(10));
+
+        scan(Beam.LINES - 100);
+
+        assertEquals(3, shown(10));
+    }
+
+    @Test
+    void aPictureTakesASixtiethOfASecond() {
+        assertEquals(60, Math.round((double) Mpf2Machine.CLOCK_HZ / (Beam.LINES * Beam.CYCLES_PER_LINE)));
+    }
+}

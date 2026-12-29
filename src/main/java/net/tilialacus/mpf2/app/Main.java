@@ -55,7 +55,8 @@ public final class Main {
     /** Everything, emulation included, runs on the Swing thread: a frame takes little time. */
     private static void run(Mpf2Machine machine) {
         FrameRenderer renderer = new FrameRenderer();
-        ScreenPanel screen = new ScreenPanel(renderer.render(machine.bus()), SCALE);
+        renderer.setPersistence(true);
+        ScreenPanel screen = new ScreenPanel(renderer.render(machine.screen()), SCALE);
         JFrame window = open(screen, TITLE);
 
         ClockPacer pacer = new ClockPacer(System.nanoTime());
@@ -69,7 +70,7 @@ public final class Main {
                 refresh.stop();
                 window.setTitle(TITLE + " - halted: " + e.getMessage());
             }
-            renderer.render(machine.bus());
+            renderer.render(machine.screen());
             screen.repaint();
         });
         refresh.start();
@@ -98,9 +99,12 @@ public final class Main {
         item.addActionListener(event -> reset.run());
         JCheckBoxMenuItem monochrome = new JCheckBoxMenuItem("Black and White Monitor");
         monochrome.addActionListener(event -> renderer.setMonochromeMonitor(monochrome.isSelected()));
+        JCheckBoxMenuItem persistence = new JCheckBoxMenuItem("Phosphor Persistence", true);
+        persistence.addActionListener(event -> renderer.setPersistence(persistence.isSelected()));
         JMenu menu = new JMenu("Machine");
         menu.add(item);
         menu.add(monochrome);
+        menu.add(persistence);
         JMenuBar bar = new JMenuBar();
         bar.add(menu);
         return bar;

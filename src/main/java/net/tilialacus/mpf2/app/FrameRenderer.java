@@ -3,6 +3,7 @@ package net.tilialacus.mpf2.app;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 
+import net.tilialacus.mpf2.core.Beam;
 import net.tilialacus.mpf2.core.HiRes;
 import net.tilialacus.mpf2.core.HiResColour;
 import net.tilialacus.mpf2.core.Mpf2Bus;
@@ -18,27 +19,61 @@ final class FrameRenderer {
     private final BufferedImage image =
             new BufferedImage(HiRes.WIDTH, HiRes.HEIGHT, BufferedImage.TYPE_INT_RGB);
     private boolean monochromeMonitor;
+    private boolean persistence;
 
     /** As with a black and white monitor plugged in: the machine's colour switch has no effect. */
     void setMonochromeMonitor(boolean monochrome) {
         monochromeMonitor = monochrome;
     }
 
-    /** Redraws and returns the image, which is reused between calls. */
+    /**
+     * As on a television tube, where a dot fades instead of going out at once:
+     * each frame it keeps half of what it showed. This smooths the flicker of
+     * programs that erase and redraw.
+     */
+    void setPersistence(boolean on) {
+        persistence = on;
+    }
+
+    /** Redraws from memory as it is now, and returns the image, which is reused between calls. */
     BufferedImage render(Mpf2Bus bus) {
-        int[] rgb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
-        if (monochromeMonitor || bus.switches().monochrome()) {
-            HiRes.decode(bus, pixels);
-            for (int i = 0; i < pixels.length; i++) {
-                rgb[i] = pixels[i] ? FOREGROUND : BACKGROUND;
-            }
-        } else {
+        if (colour(bus)) {
             HiRes.decodeColour(bus, colours);
-            for (int i = 0; i < colours.length; i++) {
-                rgb[i] = rgb(colours[i]);
-            }
+        } else {
+            HiRes.decode(bus, pixels);
+        }
+        return paint(colour(bus));
+    }
+
+    /** Redraws what the beam last sent. */
+    BufferedImage render(Beam beam) {
+        if (colour(beam.bus())) {
+            HiRes.decodeColour(beam.video(), colours);
+        } else {
+            HiRes.decode(beam.video(), pixels);
+        }
+        return paint(colour(beam.bus()));
+    }
+
+    private boolean colour(Mpf2Bus bus) {
+        return !monochromeMonitor && !bus.switches().monochrome();
+    }
+
+    private BufferedImage paint(boolean colour) {
+        int[] rgb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+        for (int i = 0; i < rgb.length; i++) {
+            int lit = colour ? rgb(colours[i]) : pixels[i] ? FOREGROUND : BACKGROUND;
+            rgb[i] = persistence ? glow(lit, rgb[i]) : lit;
         }
         return image;
+    }
+
+    /** The brighter, channel by channel, of the new dot and half the old one. */
+    private static int glow(int lit, int before) {
+        int faded = (before >>> 1) & 0x7F7F7F;
+        return Math.max(lit & 0xFF0000, faded & 0xFF0000)
+                | Math.max(lit & 0x00FF00, faded & 0x00FF00)
+                | Math.max(lit & 0x0000FF, faded & 0x0000FF);
     }
 
     /** Approximate: the manual notes that the shades vary from one television to the next. */

@@ -47,6 +47,18 @@ class FrameRendererTest {
     }
 
     @Test
+    void aDotFadesOutWithPersistence() {
+        bus.write(0xC051, 0);
+        renderer.setPersistence(true);
+        bus.write(0x2000, 0x01);
+        renderer.render(bus);
+        bus.write(0x2000, 0x00);
+
+        assertEquals(0x7F7F7F, renderer.render(bus).getRGB(0, 0) & 0xFFFFFF);
+        assertEquals(0x3F3F3F, renderer.render(bus).getRGB(0, 0) & 0xFFFFFF);
+    }
+
+    @Test
     void clearsPixelsThatAreNoLongerSet() {
         bus.write(0x2000, 0x01);
         renderer.render(bus);

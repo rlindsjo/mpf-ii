@@ -13,6 +13,7 @@ public final class Mpf2Machine {
     private final Cpu6502 cpu;
     private final Typist typist;
     private final TapeTrap tapeTrap;
+    private final Beam beam;
     private final boolean trapsTape;
     private Tape tape;
     /** Cycles run beyond what was asked for, owed back on the next call. */
@@ -23,6 +24,7 @@ public final class Mpf2Machine {
         cpu = new Cpu6502(bus);
         typist = new Typist(bus.keyboard());
         tapeTrap = new TapeTrap(bus, cpu);
+        beam = new Beam(bus);
         trapsTape = rom.isMpfIi();
         reset();
     }
@@ -37,6 +39,11 @@ public final class Mpf2Machine {
 
     public Typist typist() {
         return typist;
+    }
+
+    /** The picture as sent to the television. */
+    public Beam screen() {
+        return beam;
     }
 
     /**
@@ -75,6 +82,7 @@ public final class Mpf2Machine {
                 typist.polledByProgram();
             }
             typist.tick(step);
+            beam.advance(step);
             done += step;
         }
         overrun = done - cycles;
