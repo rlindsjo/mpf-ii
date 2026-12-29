@@ -50,8 +50,8 @@ public final class MakeTape {
                     return 2;
                 }
                 Program program = Assembler.assemble(Files.readString(source, StandardCharsets.UTF_8));
-                blocks = TapeMaker.binary(name, program.origin(), program.code());
-                howToRun = howToRun(name, program.origin(), program.code().length);
+                blocks = TapeMaker.runnable(rom(), name, program.origin(), program.code());
+                howToRun = "Run it with:%n    LOADT \"%s\"%n    RUN".formatted(name.toUpperCase(Locale.ROOT));
             } else if (args.length == 4) {
                 int address = address(args[3]);
                 byte[] data = Files.readAllBytes(source);
@@ -89,6 +89,6 @@ public final class MakeTape {
 
     private static SystemRom rom() {
         return SystemRom.fromClasspath().orElseThrow(
-                () -> new IllegalStateException("BASIC listings need the ROM, which this build lacks"));
+                () -> new IllegalStateException("BASIC listings and assembly source need the ROM, which this build lacks"));
     }
 }

@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
+import net.tilialacus.mpf2.asm.Assembler;
+
 /** Builds the blocks of a named ({@code SAVE T}) tape entry without a running emulator window. */
 public final class TapeMaker {
 
@@ -17,6 +19,8 @@ public final class TapeMaker {
     private static final int PROGRAM_POINTER = 0x67;
     private static final int RAM_END = 0xC000;
     private static final int RECORD_DATA = 256;
+    private static final int PROGRAM_END_POINTER = 0xAF;
+    private static final int SCREEN = 0x2000;
 
     private TapeMaker() {
     }
@@ -51,12 +55,113 @@ public final class TapeMaker {
     public static List<byte[]> basic(SystemRom rom, String name, String listing) {
         String tapeName = checkName(name);
         Set<Integer> lines = checkListing(listing);
-        if (!rom.isMpfIi()) {
-            throw new IllegalArgumentException("BASIC listings need the MPF-II ROM");
+        List<byte[]> blocks = new ArrayList<>();
+        Mpf2Machine machine = machine(rom, blocks);
+        type(machine, listing.strip() + "\n");
+        Set<Integer> stored = storedLines(machine.bus());
+        if (!stored.equals(lines)) {
+            Set<Integer> missing = new TreeSet<>(lines);
+            missing.removeAll(stored);
+            throw new IllegalStateException("BASIC did not take these lines: " + missing);
+        }
+        save(machine, tapeName, blocks);
+        return blocks;
+    }
+
+    /**
+     * The blocks for machine code that loads and starts like a BASIC program,
+     * with {@code LOAD T} and {@code RUN}. The program is one line calling a
+     * loader, stored behind it together with the code, which the loader copies
+     * to its own address before jumping there.
+     */
+    public static List<byte[]> runnable(SystemRom rom, String name, int address, byte[] code) {
+        String tapeName = checkName(name);
+        if (code.length == 0 || address < 0 || address + code.length > RAM_END) {
+            throw new IllegalArgumentException(
+                    "%d bytes at $%04X do not fit in RAM below $C000".formatted(code.length, address));
+        }
+        List<byte[]> blocks = new ArrayList<>();
+        Mpf2Machine machine = machine(rom, blocks);
+        Bus bus = machine.bus();
+        int start = word(bus, PROGRAM_POINTER);
+        // Link, line number, CALL, the address, end of line, end of program.
+        int loader = start + 8;
+        while (loader != start + 8 + Integer.toString(loader).length()) {
+            loader = start + 8 + Integer.toString(loader).length();
+        }
+        byte[] copy = loader(loader, address, code.length);
+        int end = loader + copy.length + code.length;
+        if (end > SCREEN) {
+            throw new IllegalArgumentException(
+                    "%d bytes are too many to load as a program".formatted(code.length));
+        }
+        if (address < end && address + code.length > start) {
+            throw new IllegalArgumentException(
+                    "Code at $%04X would be copied over the program loading it".formatted(address));
         }
 
+        type(machine, "10 CALL " + loader + "\n");
+        if (word(bus, PROGRAM_END_POINTER) != loader) {
+            throw new IllegalStateException("BASIC did not take the CALL line");
+        }
+        for (int i = 0; i < copy.length; i++) {
+            bus.write(loader + i, copy[i]);
+        }
+        for (int i = 0; i < code.length; i++) {
+            bus.write(loader + copy.length + i, code[i]);
+        }
+        bus.write(PROGRAM_END_POINTER, end);
+        bus.write(PROGRAM_END_POINTER + 1, end >> 8);
+        save(machine, tapeName, blocks);
+        return blocks;
+    }
+
+    /** Copies what follows it to {@code to}, then jumps there. Can be run again. */
+    private static byte[] loader(int at, int to, int length) {
+        int pages = length / 256;
+        int rest = length % 256;
+        StringBuilder source = new StringBuilder(" .org " + at + "\n");
+        if (pages > 0) {
+            // The loop moves its own addresses on, so set them first.
+            source.append("""
+                     LDA #>code
+                     STA full+2
+                     LDA #>%1$d
+                     STA full+5
+                     LDX #%2$d
+                     LDY #0
+                    full:
+                     LDA code,Y
+                     STA %1$d,Y
+                     INY
+                     BNE full
+                     INC full+2
+                     INC full+5
+                     DEX
+                     BNE full
+                    """.formatted(to, pages));
+        }
+        if (rest > 0) {
+            source.append("""
+                     LDY #0
+                    last:
+                     LDA code+%2$d,Y
+                     STA %1$d,Y
+                     INY
+                     CPY #%3$d
+                     BNE last
+                    """.formatted(to + pages * 256, pages * 256, rest));
+        }
+        source.append(" JMP ").append(to).append("\ncode:\n");
+        return Assembler.assemble(source.toString()).code();
+    }
+
+    /** A started machine whose tape collects what is saved. */
+    private static Mpf2Machine machine(SystemRom rom, List<byte[]> blocks) {
+        if (!rom.isMpfIi()) {
+            throw new IllegalArgumentException("Making a BASIC program needs the MPF-II ROM");
+        }
         Mpf2Machine machine = new Mpf2Machine(rom);
-        List<byte[]> blocks = new ArrayList<>();
         machine.insertTape(new Tape() {
             @Override
             public void write(byte[] block) {
@@ -73,19 +178,15 @@ public final class TapeMaker {
             }
         });
         seconds(machine, 2);
-        type(machine, listing.strip() + "\n");
-        Set<Integer> stored = storedLines(machine.bus());
-        if (!stored.equals(lines)) {
-            Set<Integer> missing = new TreeSet<>(lines);
-            missing.removeAll(stored);
-            throw new IllegalStateException("BASIC did not take these lines: " + missing);
-        }
+        return machine;
+    }
+
+    private static void save(Mpf2Machine machine, String tapeName, List<byte[]> blocks) {
         type(machine, "SAVE T \"" + tapeName + "\"\n");
         seconds(machine, 10);
         if (blocks.size() < 2) {
             throw new IllegalStateException("The ROM did not save the program");
         }
-        return blocks;
     }
 
     private static String checkName(String name) {

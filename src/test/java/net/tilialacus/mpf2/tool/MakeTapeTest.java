@@ -3,6 +3,7 @@ package net.tilialacus.mpf2.tool;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -12,6 +13,7 @@ import java.nio.file.Path;
 
 import net.tilialacus.mpf2.core.FileTape;
 import net.tilialacus.mpf2.core.TapeContents;
+import net.tilialacus.mpf2.core.SystemRom;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,13 +50,14 @@ class MakeTapeTest {
     void assemblySourceIsAssembledWhereItSays() throws IOException {
         Files.writeString(directory.resolve("hi.asm"), " .org $5000\n RTS\n");
 
+        assumeTrue(SystemRom.fromClasspath().isPresent(), "system ROM is not available");
+
         assertEquals(0, run(file("t.tape"), "hi", file("hi.asm")));
         assertEquals(2, run(file("t.tape"), "hi", file("hi.asm"), "4000"));
 
         var entries = TapeContents.of(new FileTape(directory.resolve("t.tape")).blocks());
         assertEquals(1, entries.size());
-        assertEquals(1, entries.get(0).bytes());
-        assertTrue(messages.toString().contains("5000.5000R \"HI\""));
+        assertTrue(messages.toString().contains("LOADT \"HI\""));
     }
 
     @Test

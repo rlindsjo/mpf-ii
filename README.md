@@ -117,17 +117,18 @@ for tools to add; the emulator skips them.
 A `.bas` listing needs a line number on every line. It is typed into the ROM
 and saved with `SAVE T`; load it with `LOAD T "CANNON"`.
 
-A binary is stored with its hex load address, and `.asm` source is assembled
-first, at the address its `.org` gives:
+`.asm` source is assembled at the address its `.org` gives and stored as a BASIC
+program which copies the code there and starts it, so it too loads with
+`LOADT` and then `RUN`:
 
-    ./gradlew -q mktape --args="games.tape CODE code.bin 4000"
     ./gradlew -q mktape --args="games.tape BRKOUT examples/breakout.asm"
 
-`mktape` then prints what to type to load and start it from the monitor:
+This takes code up to about 6 KB. A binary file is stored as it is, with a hex
+load address, for the monitor:
 
-    CALL -159
-    4000.47C5R "BRKOUT"
-    4000G
+    ./gradlew -q mktape --args="games.tape CODE code.bin 4000"
+
+`mktape` prints what to type to load and start it.
 
 ## Assembler
 
