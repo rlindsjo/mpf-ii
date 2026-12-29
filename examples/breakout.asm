@@ -33,10 +33,19 @@ ptr     = $06           ; screen address
 src     = $08           ; glyph or pattern address
 
 start:  JSR init
-frame:  JSR ball        ; take the ball away (drawing it again erases it)
-        JSR keys
+; The ball is off the screen for as little of each step as possible, or it
+; flickers: the slow part, the paddle, is drawn while the ball is showing.
+; Only a ball down among the paddle's lines has to be taken away first.
+frame:  JSR keys
+        LDA by
+        CMP #PADY-BALL+1
+        BCS low
         JSR paddle
-        JSR move
+        JSR ball        ; take the ball away (drawing it again erases it)
+        JMP think
+low:    JSR ball
+        JSR paddle
+think:  JSR move
         LDA by
         CMP #185
         BCS miss

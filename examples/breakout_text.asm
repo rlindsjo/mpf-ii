@@ -32,17 +32,28 @@ DELAY   = 36            ; raise to slow the game down
 start:  JSR init
 frame:  JSR keys
         JSR paddle
-        JSR erase
+        LDA bx          ; where the ball is showing
+        STA ox
+        LDA by
+        STA oy
         JSR move
         LDA by
         CMP #23
-        BCS miss
-        JSR draw
-        LDA left
+        BCS gone
+        JSR draw        ; the new ball before erasing the old: no flicker
+        LDA ox
+        CMP bx
+        BNE moved
+        LDA oy
+        CMP by
+        BEQ drawn       ; it stayed where it was
+moved:  JSR erase
+drawn:        LDA left
         BEQ won
         JSR wait
         JMP frame
 
+gone:   JSR erase
 miss:   DEC lives
         JSR status
         LDA lives
@@ -202,9 +213,9 @@ sp1:    LDA #SPACE
 
 ; --- the ball ---------------------------------------------------------------
 
-erase:  LDA by
+erase:  LDA oy
         STA CV
-        LDA bx
+        LDA ox
         STA CH
         LDA #SPACE
         JMP COUT
@@ -389,6 +400,8 @@ dx:     .res 1
 dy:     .res 1
 nx:     .res 1
 ny:     .res 1
+ox:     .res 1
+oy:     .res 1
 pressed: .res 1
 count:  .res 1
 tmp:    .res 1
