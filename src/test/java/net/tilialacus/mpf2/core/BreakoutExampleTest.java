@@ -44,8 +44,7 @@ class BreakoutExampleTest {
         throw new AssertionError("no paddle on the screen");
     }
 
-    @Test
-    void thePaddleFollowsTheKeysAndBricksBreak() throws IOException {
+    private void start() throws IOException {
         Optional<SystemRom> rom = SystemRom.fromClasspath();
         assumeTrue(rom.isPresent(), "system ROM is not available");
         machine = new Mpf2Machine(rom.get());
@@ -55,6 +54,31 @@ class BreakoutExampleTest {
         while (machine.typist().pasting()) {
             run(1);
         }
+    }
+
+    private boolean brick(int column) {
+        HiRes.decode(machine.bus(), pixels);
+        return pixels[(6 * 8 + 4) * HiRes.WIDTH + column * 7 + 3];
+    }
+
+    @Test
+    void aDiagonalBallTakesTheBrickStraightAheadFirst() throws IOException {
+        start();
+        // Wait for the wall to be drawn, then for its first gap.
+        for (int i = 0; i < 400 && !(brick(2) && brick(37)); i++) {
+            run(0.05);
+        }
+        for (int i = 0; i < 400 && brick(29) && brick(30); i++) {
+            run(0.05);
+        }
+
+        // From (20,16) going up and right, the ball is under column 29 when it arrives.
+        assertTrue(!brick(29) && brick(30), "columns 29 and 30: " + brick(29) + " " + brick(30));
+    }
+
+    @Test
+    void thePaddleFollowsTheKeysAndBricksBreak() throws IOException {
+        start();
         run(8);
         int bricks = lit(2, 6);
         int start = paddle();
