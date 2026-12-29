@@ -14,12 +14,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Optional;
 
+import javax.swing.ButtonGroup;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import javax.swing.JRadioButtonMenuItem;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -29,6 +31,7 @@ import net.tilialacus.mpf2.core.Mpf2Bus;
 import net.tilialacus.mpf2.core.Mpf2Machine;
 import net.tilialacus.mpf2.core.PastedText;
 import net.tilialacus.mpf2.core.SystemRom;
+import net.tilialacus.mpf2.core.TvStandard;
 
 public final class Main {
 
@@ -108,6 +111,15 @@ public final class Main {
         menu.add(monochrome);
         menu.add(persistence);
         menu.add(floatingBus);
+        menu.addSeparator();
+        ButtonGroup televisions = new ButtonGroup();
+        for (TvStandard standard : TvStandard.values()) {
+            String name = standard == TvStandard.PAL ? "50 Hz (PAL)" : "60 Hz (NTSC)";
+            JRadioButtonMenuItem choice = new JRadioButtonMenuItem(name, standard == TvStandard.PAL);
+            choice.addActionListener(event -> machine.setTvStandard(standard));
+            televisions.add(choice);
+            menu.add(choice);
+        }
         JMenuBar bar = new JMenuBar();
         bar.add(menu);
         return bar;

@@ -39,7 +39,7 @@ class BeamTest {
         scan(100);
         assertEquals(0, shown(10));
 
-        scan(Beam.LINES - 100);
+        scan(TvStandard.PAL.lines - 100);
 
         assertEquals(3, shown(10));
     }
@@ -59,7 +59,20 @@ class BeamTest {
     }
 
     @Test
-    void aPictureTakesAboutAFiftiethOfASecond() {
-        assertEquals(50, Math.round((double) Mpf2Machine.CLOCK_HZ / (Beam.LINES * Beam.CYCLES_PER_LINE)));
+    void aPictureTakesAboutAFiftiethOrASixtiethOfASecond() {
+        double cycles = Mpf2Machine.CLOCK_HZ / (double) Beam.CYCLES_PER_LINE;
+
+        assertEquals(50, Math.round(cycles / TvStandard.PAL.lines));
+        assertEquals(60, Math.round(cycles / TvStandard.NTSC.lines));
+    }
+
+    @Test
+    void anAmericanTelevisionStartsOverSooner() {
+        beam.setStandard(TvStandard.NTSC);
+        scan(1);
+        write(0, 3);
+        scan(TvStandard.NTSC.lines);
+
+        assertEquals(3, shown(0));
     }
 }

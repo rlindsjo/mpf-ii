@@ -55,6 +55,11 @@ public final class Mpf2Machine {
         bus.setFloating(on ? beam::fetching : () -> 0);
     }
 
+    /** PAL until told otherwise. The processor runs at the same speed with either. */
+    public void setTvStandard(TvStandard standard) {
+        beam.setStandard(standard);
+    }
+
     /**
      * Makes SAVE and LOAD use the tape. Only the known ROM is intercepted; with
      * any other, or no tape, the ROM's own routines run.

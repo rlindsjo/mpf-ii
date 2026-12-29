@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /** Plays {@code examples/breakout.asm} on the ROM; skipped without it. */
 class BreakoutAssemblyTest {
@@ -71,9 +73,11 @@ class BreakoutAssemblyTest {
         assertTrue(game.peek("lives") > 0);
     }
 
-    @Test
-    void withTheFloatingBusEveryPictureHasTheBallAndSetsThePace() throws IOException {
+    @ParameterizedTest
+    @EnumSource(TvStandard.class)
+    void withTheFloatingBusEveryPictureHasTheBallAndSetsThePace(TvStandard television) throws IOException {
         start();
+        game.machine.setTvStandard(television);
         game.machine.setFloatingBus(true);
         // It gave up while there was nothing to see, so start it again.
         game.machine.bus().write(game.address("synced"), 1);
@@ -89,7 +93,7 @@ class BreakoutAssemblyTest {
             int target = Math.max(0, Math.min(217, game.peek("bx") - 17));
             int px = game.peek("px");
             game.hold(px > target + 3 ? Key.A : px < target - 3 ? Key.D : null);
-            for (int cycle = 0; cycle < Beam.LINES * Beam.CYCLES_PER_LINE; cycle++) {
+            for (int cycle = 0; cycle < television.lines * Beam.CYCLES_PER_LINE; cycle++) {
                 game.machine.run(1);
                 int pc = game.machine.cpu().pc();
                 steps += pc == move && previous != move ? 1 : 0;

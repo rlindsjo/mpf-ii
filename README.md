@@ -44,6 +44,11 @@ for the MPF-II; we have not seen it confirmed on a real one, so it is off unless
 chosen. `breakout.asm` uses it when it is there and then does not flicker. Turn
 it on before starting the game.
 
+## Television
+
+Machine > 50 Hz (PAL) or 60 Hz (NTSC) sets how often the screen is scanned. It
+starts at 50 Hz, as in Europe. Programs run at the same speed with either.
+
 ## Keyboard
 
 Type as usual: the character your layout produces is what the MPF-II gets.
