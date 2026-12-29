@@ -20,7 +20,8 @@ final class FrameRenderer {
             new BufferedImage(HiRes.WIDTH, HiRes.HEIGHT, BufferedImage.TYPE_INT_RGB);
     private boolean monochromeMonitor;
     private boolean persistence;
-    private boolean softColour;
+    private ColourStyle colourStyle = ColourStyle.SHARP;
+    private final int[] fresh = new int[HiRes.WIDTH * HiRes.HEIGHT];
 
     /** As with a black and white monitor plugged in: the machine's colour switch has no effect. */
     void setMonochromeMonitor(boolean monochrome) {
@@ -36,9 +37,8 @@ final class FrameRenderer {
         persistence = on;
     }
 
-    /** Colour less sharp than the dots, see {@link HiRes#softenColour}. */
-    void setSoftColour(boolean on) {
-        softColour = on;
+    void setColourStyle(ColourStyle style) {
+        colourStyle = style;
     }
 
     /** Redraws from memory as it is now, and returns the image, which is reused between calls. */
@@ -66,13 +66,18 @@ final class FrameRenderer {
     }
 
     private BufferedImage paint(boolean colour) {
-        if (colour && softColour) {
+        if (colour && colourStyle == ColourStyle.SOFT) {
             HiRes.softenColour(colours);
+        }
+        for (int i = 0; i < fresh.length; i++) {
+            fresh[i] = colour ? rgb(colours[i]) : pixels[i] ? FOREGROUND : BACKGROUND;
+        }
+        if (colour && colourStyle == ColourStyle.SMOOTH) {
+            TelevisionFilter.apply(fresh, HiRes.WIDTH);
         }
         int[] rgb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         for (int i = 0; i < rgb.length; i++) {
-            int lit = colour ? rgb(colours[i]) : pixels[i] ? FOREGROUND : BACKGROUND;
-            rgb[i] = persistence ? glow(lit, rgb[i]) : lit;
+            rgb[i] = persistence ? glow(fresh[i], rgb[i]) : fresh[i];
         }
         return image;
     }
