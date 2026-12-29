@@ -7,3 +7,6 @@ build/
 # The MPF-II system ROM is copyrighted: keep it local, never commit it.
 *.rom
 mpf2.zip
+
+# Klaus Dormann's 6502 functional test (GPL-3), fetched separately.
+6502_functional_test.bin

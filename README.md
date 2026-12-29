@@ -9,6 +9,10 @@ Requires JDK 21 or newer.
     ./gradlew build
     ./gradlew run    # shows a test pattern; there is no CPU yet
 
+To also run Klaus Dormann's 6502 functional test, put
+[`6502_functional_test.bin`](https://github.com/Klaus2m5/6502_65C02_functional_tests)
+in `src/test/resources`. Without it that test is skipped.
+
 ## Layout
 
 - `net.tilialacus.mpf2.core` – machine logic, no UI dependencies
