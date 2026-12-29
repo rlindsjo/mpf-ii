@@ -8,10 +8,14 @@ public final class Mpf2Bus implements Bus {
 
     private static final int IO_START = 0xC000;
     private static final int UPPER_START = 0xC100;
+    private static final int KEYBOARD_ROWS = 0xC000; // write
+    private static final int KEYBOARD_COLUMNS = 0xC010; // read
 
     private final byte[] ram = new byte[0x10000];
     private final SystemRom rom;
     private final SoftSwitches switches = new SoftSwitches();
+    private final KeyboardMatrix keyboard = new KeyboardMatrix();
+    private int keyboardRows;
 
     public Mpf2Bus(SystemRom rom) {
         this.rom = rom;
@@ -19,6 +23,10 @@ public final class Mpf2Bus implements Bus {
 
     public SoftSwitches switches() {
         return switches;
+    }
+
+    public KeyboardMatrix keyboard() {
+        return keyboard;
     }
 
     @Override
@@ -49,12 +57,18 @@ public final class Mpf2Bus implements Bus {
         if (isSoftSwitch(address)) {
             switches.access(address);
         }
+        if (address == KEYBOARD_COLUMNS) {
+            return keyboard.scan(keyboardRows, switches.ctrlReadEnabled());
+        }
         return 0;
     }
 
     private void writeIo(int address, int value) {
         if (isSoftSwitch(address)) {
             switches.access(address);
+        }
+        if (address == KEYBOARD_ROWS) {
+            keyboardRows = value;
         }
     }
 
