@@ -30,6 +30,12 @@ A small game is in `examples` three times over, played with A and D, to compare:
 
 The `.asm` files go on a tape; see Making tapes.
 
+## Colour
+
+The screen follows the machine's own switch: black and white at start, colour
+after `GR`, `HGR` or `HGR2`, and black and white again after `TEXT`. The shades
+are approximate. Machine > Black and White Monitor keeps it monochrome.
+
 ## Keyboard
 
 Type as usual: the character your layout produces is what the MPF-II gets.

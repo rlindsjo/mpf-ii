@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Optional;
 
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
@@ -77,7 +78,7 @@ public final class Main {
             machine.reset();
             window.setTitle(TITLE);
             refresh.start();
-        });
+        }, renderer);
         menus.add(editMenu(window, machine));
         menus.add(new TapeMenu(window, machine));
         window.setJMenuBar(menus);
@@ -91,12 +92,15 @@ public final class Main {
         });
     }
 
-    private static JMenuBar menu(Runnable reset) {
+    private static JMenuBar menu(Runnable reset, FrameRenderer renderer) {
         JMenuItem item = new JMenuItem("Reset");
         item.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0));
         item.addActionListener(event -> reset.run());
+        JCheckBoxMenuItem monochrome = new JCheckBoxMenuItem("Black and White Monitor");
+        monochrome.addActionListener(event -> renderer.setMonochromeMonitor(monochrome.isSelected()));
         JMenu menu = new JMenu("Machine");
         menu.add(item);
+        menu.add(monochrome);
         JMenuBar bar = new JMenuBar();
         bar.add(menu);
         return bar;
@@ -169,6 +173,7 @@ public final class Main {
 
     private static void showTestPattern() {
         Mpf2Bus bus = new Mpf2Bus(new SystemRom(new byte[SystemRom.SIZE]));
+        bus.write(0xC051, 0); // black and white, as the ROM would choose
         TestPattern.draw(bus);
         BufferedImage image = new FrameRenderer().render(bus);
         open(new ScreenPanel(image, SCALE), TITLE + " - no ROM, test pattern");

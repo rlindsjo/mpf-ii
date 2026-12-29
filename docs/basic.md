@@ -555,7 +555,7 @@ TEXT
 
 ## High resolution graphics
 
-280 by 192 points. Text shares the same bitmap. The emulator shows it in black and white, so colours appear only as dot patterns.
+280 by 192 points. Text shares the same bitmap. `HGR`, `HGR2` and `GR` turn colour on and `TEXT` turns it off; in colour, white text has coloured edges.
 
 ### HGR
 
@@ -660,7 +660,7 @@ Loads a shape table from tape. **Not verified**: it has not been tried with the 
 
 ## Low resolution graphics
 
-40 columns of blocks. **Appearance not verified**: without colour in the emulator, only what `SCRN` reads back has been checked.
+40 columns of blocks, in black, white, green, purple, orange and blue.
 
 ### GR, COLOR=, PLOT, SCRN(
 

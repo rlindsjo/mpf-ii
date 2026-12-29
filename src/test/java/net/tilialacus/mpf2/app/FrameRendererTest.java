@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.awt.image.BufferedImage;
 
+import net.tilialacus.mpf2.core.HiResColour;
 import net.tilialacus.mpf2.core.Mpf2Bus;
 import net.tilialacus.mpf2.core.SystemRom;
 import org.junit.jupiter.api.Test;
@@ -15,12 +16,34 @@ class FrameRendererTest {
 
     @Test
     void drawsSetPixelsInTheForegroundColour() {
+        bus.write(0xC051, 0);
         bus.write(0x2000, 0x02);
 
         BufferedImage image = renderer.render(bus);
 
         assertEquals(FrameRenderer.BACKGROUND, image.getRGB(0, 0) & 0xFFFFFF);
         assertEquals(FrameRenderer.FOREGROUND, image.getRGB(1, 0) & 0xFFFFFF);
+    }
+
+    @Test
+    void followsTheMachinesColourSwitch() {
+        bus.write(0x2000, 0x02);
+
+        bus.write(0xC050, 0);
+        assertEquals(FrameRenderer.rgb(HiResColour.GREEN), renderer.render(bus).getRGB(1, 0) & 0xFFFFFF);
+
+        bus.write(0xC051, 0);
+        assertEquals(FrameRenderer.FOREGROUND, renderer.render(bus).getRGB(1, 0) & 0xFFFFFF);
+    }
+
+    @Test
+    void aMonochromeMonitorIgnoresTheSwitch() {
+        bus.write(0x2000, 0x02);
+        bus.write(0xC050, 0);
+
+        renderer.setMonochromeMonitor(true);
+
+        assertEquals(FrameRenderer.FOREGROUND, renderer.render(bus).getRGB(1, 0) & 0xFFFFFF);
     }
 
     @Test
