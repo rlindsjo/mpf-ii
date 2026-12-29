@@ -100,7 +100,7 @@ first, at the address its `.org` gives:
 `mktape` then prints what to type to load and start it from the monitor:
 
     CALL -159
-    4000.471BR "BRKOUT"
+    4000.4754R "BRKOUT"
     4000G
 
 ## Assembler
