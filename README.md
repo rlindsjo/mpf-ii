@@ -20,6 +20,9 @@ in `src/test/resources`. Without it that test is skipped.
 
 The BASIC commands are described in [docs/basic.md](docs/basic.md).
 
+`examples/breakout.bas` is a small game: paste it, type `RUN`, and move with A
+and D.
+
 ## Keyboard
 
 Type as usual: the character your layout produces is what the MPF-II gets.
