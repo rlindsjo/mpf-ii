@@ -8,6 +8,8 @@ package net.tilialacus.mpf2.core;
 public final class Beam {
 
     static final int CYCLES_PER_LINE = 65;
+    /** Cycles of a line before the first of its 40 visible bytes. */
+    static final int BLANK_CYCLES = 25;
     /** Including the lines below the picture, while the beam returns to the top. */
     static final int LINES = 312;
 
@@ -30,6 +32,19 @@ public final class Beam {
             }
             line = (line + 1) % LINES;
         }
+    }
+
+    /**
+     * The byte the video circuit is reading from screen memory just now, or 0
+     * while the beam is outside the picture. Real hardware reads other memory
+     * then, which is not modelled.
+     */
+    int fetching() {
+        if (line >= HiRes.HEIGHT || cycles < BLANK_CYCLES) {
+            return 0;
+        }
+        int page = bus.switches().pageTwo() ? 0xA000 : 0x2000;
+        return bus.read(HiRes.rowAddress(page, line) + cycles - BLANK_CYCLES);
     }
 
     /** The last picture line by line, 40 bytes each; updated as the machine runs. */

@@ -62,6 +62,10 @@ normal or inverse, plus the [graphic set](graphic-characters.png).
 On a colour screen a lone dot is purple in an even column and green in an odd
 one, or blue and orange when bit 7 is set. Neighbouring dots are white.
 
+There is no register for where the beam is. Following MAME, not the manual, a
+read of `$C030`, `$C050-$C05F` or `$C080-$C0FF` returns the byte being drawn (the
+"floating bus"), so a program can wait for a marker byte it has put on screen.
+
 Low resolution is 40 by 48 blocks:
 
 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |

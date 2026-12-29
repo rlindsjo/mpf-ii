@@ -45,6 +45,20 @@ class BeamTest {
     }
 
     @Test
+    void itTellsWhichByteIsOnItsWayToTheScreen() {
+        bus.write(HiRes.rowAddress(0x2000, 2) + 7, 0x55);
+        bus.setFloating(beam::fetching);
+
+        scan(2);
+        assertEquals(0, bus.read(0xC050), "left of the picture");
+        beam.advance(Beam.BLANK_CYCLES + 7);
+
+        assertEquals(0x55, bus.read(0xC050));
+        assertEquals(0x55, bus.read(0xC030));
+        assertEquals(0, bus.read(0xC020));
+    }
+
+    @Test
     void aPictureTakesAboutAFiftiethOfASecond() {
         assertEquals(50, Math.round((double) Mpf2Machine.CLOCK_HZ / (Beam.LINES * Beam.CYCLES_PER_LINE)));
     }

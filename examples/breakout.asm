@@ -1,5 +1,9 @@
 ; Breakout for the MPF-II. A and D move the paddle.
 ;
+; Where reading a display switch returns the byte on its way to the screen (the
+; "floating bus"), it draws while the beam is below the picture, without flicker.
+; Where it does not, it notices and times itself with a delay instead.
+;
 ;   ./gradlew -q mktape --args="games.tape BRKOUT examples/breakout.asm"
 ;
 ; It draws straight into screen memory: 40 bytes a line, 7 pixels a byte, the
@@ -28,7 +32,9 @@ PADSTEP = 4
 ROWS    = 5             ; rows of bricks, 8 lines each
 COLS    = 18            ; bricks in a row, 14 pixels each
 WALLY   = 16            ; top of the first row
-DELAY   = 12            ; raise to slow the game down
+DELAY   = 12            ; raise to slow the game down, without floating bus
+MARK    = $80           ; lights no dot, and nothing else on the screen is it
+MARKS   = 191           ; the last line of the picture, filled with it
 
 ptr     = $06           ; screen address
 src     = $08           ; glyph or pattern address
@@ -37,7 +43,8 @@ start:  JSR init
 ; The ball is off the screen for as little of each step as possible, or it
 ; flickers: the slow part, the paddle, is drawn while the ball is showing.
 ; Only a ball down among the paddle's lines has to be taken away first.
-frame:  JSR keys
+frame:  JSR sync
+        JSR keys
         LDA by
         CMP #PADY-BALL+1
         BCS low
@@ -53,6 +60,8 @@ think:  JSR move
         JSR ball
         LDA left
         BEQ won
+        LDA synced      ; in step with the picture: that is the pace
+        BNE frame
         JSR wait
         JMP frame
 
@@ -139,6 +148,18 @@ walls:  JSR address
         LDA line
         CMP #192
         BNE walls
+
+        LDA #1          ; until it turns out otherwise
+        STA synced
+        LDA #MARKS
+        STA line
+        JSR address
+        LDY #37
+        LDA #MARK
+mark:   STA (ptr),Y
+        DEY
+        CPY #LEFT
+        BCS mark
 
         LDX #ROWS*COLS-1
 build:  LDA #1
@@ -590,6 +611,22 @@ addr1:  ORA ptr+1
         STA ptr+1
         RTS
 
+; Waits until the beam is at the last line. Gives up for good if it has not been
+; seen in twice the time of a picture.
+sync:   LDA synced
+        BEQ sync2
+        LDX #0
+        LDY #12
+sync1:  LDA COLOUR      ; the byte being shown, if the machine lets it be read
+        CMP #MARK
+        BEQ sync2
+        DEX
+        BNE sync1
+        DEY
+        BNE sync1
+        STY synced
+sync2:  RTS
+
 wait:   LDX #DELAY
         LDY #0
 wait1:  DEY
@@ -648,6 +685,7 @@ lo:     .res 1
 hi:     .res 1
 tmp:    .res 1
 letter: .res 1
+synced: .res 1
 glyph:  .res 1
 left_byte:  .res 1
 right_byte: .res 1

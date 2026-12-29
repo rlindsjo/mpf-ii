@@ -1,5 +1,7 @@
 package net.tilialacus.mpf2.core;
 
+import java.util.function.IntSupplier;
+
 /**
  * The MPF-II memory map: RAM up to $BFFF, I/O at $C000-$C0FF, and above that
  * either the system ROM or the RAM underneath it.
@@ -10,12 +12,16 @@ public final class Mpf2Bus implements Bus {
     private static final int UPPER_START = 0xC100;
     private static final int KEYBOARD_ROWS = 0xC000; // write
     private static final int KEYBOARD_COLUMNS = 0xC010; // read
+    private static final int SPEAKER = 0xC030;
+    private static final int UNUSED_START = 0xC080;
 
     private final byte[] ram = new byte[0x10000];
     private final SystemRom rom;
     private final SoftSwitches switches = new SoftSwitches();
     private final KeyboardMatrix keyboard = new KeyboardMatrix();
     private int keyboardRows;
+    /** What a read of an address nothing drives returns. */
+    private IntSupplier floating = () -> 0;
 
     public Mpf2Bus(SystemRom rom) {
         this.rom = rom;
@@ -27,6 +33,10 @@ public final class Mpf2Bus implements Bus {
 
     public KeyboardMatrix keyboard() {
         return keyboard;
+    }
+
+    void setFloating(IntSupplier source) {
+        floating = source;
     }
 
     @Override
@@ -54,13 +64,17 @@ public final class Mpf2Bus implements Bus {
     }
 
     private int readIo(int address) {
-        if (isSoftSwitch(address)) {
-            switches.access(address);
-        }
         if (address == KEYBOARD_COLUMNS) {
             return keyboard.scan(keyboardRows, switches.ctrlReadEnabled());
         }
-        return 0;
+        // The speaker, the switches and the unused upper half leave the data
+        // lines to the video circuit, as MAME has it.
+        int value = address == SPEAKER || isSoftSwitch(address) || address >= UNUSED_START
+                ? floating.getAsInt() : 0;
+        if (isSoftSwitch(address)) {
+            switches.access(address);
+        }
+        return value;
     }
 
     private void writeIo(int address, int value) {

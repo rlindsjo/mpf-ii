@@ -36,6 +36,14 @@ The screen follows the machine's own switch: black and white at start, colour
 after `GR`, `HGR` or `HGR2`, and black and white again after `TEXT`. The shades
 are approximate. Machine > Black and White Monitor keeps it monochrome.
 
+## Following the beam
+
+Machine > Floating Bus makes a read of the speaker or a display switch return the
+byte being drawn, so that a program can tell where the beam is. MAME does this
+for the MPF-II; we have not seen it confirmed on a real one, so it is off unless
+chosen. `breakout.asm` uses it when it is there and then does not flicker. Turn
+it on before starting the game.
+
 ## Keyboard
 
 Type as usual: the character your layout produces is what the MPF-II gets.

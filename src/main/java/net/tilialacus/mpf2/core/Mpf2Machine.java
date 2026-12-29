@@ -47,6 +47,15 @@ public final class Mpf2Machine {
     }
 
     /**
+     * Whether reading the speaker or a display switch returns the byte being
+     * shown, which lets a program follow the beam. Off unless asked for: it has
+     * not been confirmed on a real MPF-II.
+     */
+    public void setFloatingBus(boolean on) {
+        bus.setFloating(on ? beam::fetching : () -> 0);
+    }
+
+    /**
      * Makes SAVE and LOAD use the tape. Only the known ROM is intercepted; with
      * any other, or no tape, the ROM's own routines run.
      */

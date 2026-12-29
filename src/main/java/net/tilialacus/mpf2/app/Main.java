@@ -79,7 +79,7 @@ public final class Main {
             machine.reset();
             window.setTitle(TITLE);
             refresh.start();
-        }, renderer);
+        }, renderer, machine);
         menus.add(editMenu(window, machine));
         menus.add(new TapeMenu(window, machine));
         window.setJMenuBar(menus);
@@ -93,7 +93,7 @@ public final class Main {
         });
     }
 
-    private static JMenuBar menu(Runnable reset, FrameRenderer renderer) {
+    private static JMenuBar menu(Runnable reset, FrameRenderer renderer, Mpf2Machine machine) {
         JMenuItem item = new JMenuItem("Reset");
         item.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0));
         item.addActionListener(event -> reset.run());
@@ -101,10 +101,13 @@ public final class Main {
         monochrome.addActionListener(event -> renderer.setMonochromeMonitor(monochrome.isSelected()));
         JCheckBoxMenuItem persistence = new JCheckBoxMenuItem("Phosphor Persistence", true);
         persistence.addActionListener(event -> renderer.setPersistence(persistence.isSelected()));
+        JCheckBoxMenuItem floatingBus = new JCheckBoxMenuItem("Floating Bus");
+        floatingBus.addActionListener(event -> machine.setFloatingBus(floatingBus.isSelected()));
         JMenu menu = new JMenu("Machine");
         menu.add(item);
         menu.add(monochrome);
         menu.add(persistence);
+        menu.add(floatingBus);
         JMenuBar bar = new JMenuBar();
         bar.add(menu);
         return bar;

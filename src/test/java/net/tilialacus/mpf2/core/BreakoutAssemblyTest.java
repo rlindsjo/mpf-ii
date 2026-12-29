@@ -72,6 +72,62 @@ class BreakoutAssemblyTest {
     }
 
     @Test
+    void withTheFloatingBusEveryPictureHasTheBallAndSetsThePace() throws IOException {
+        start();
+        game.machine.setFloatingBus(true);
+        // It gave up while there was nothing to see, so start it again.
+        game.machine.bus().write(game.address("synced"), 1);
+        game.run(0.2);
+
+        // Picture by picture, with the paddle kept under the ball, count the
+        // steps as they happen: one for each arrival at "move".
+        int pictures = 100;
+        int without = 0;
+        int steps = 0;
+        int move = game.address("move");
+        for (int picture = 0, previous = 0; picture < pictures; picture++) {
+            int target = Math.max(0, Math.min(217, game.peek("bx") - 17));
+            int px = game.peek("px");
+            game.hold(px > target + 3 ? Key.A : px < target - 3 ? Key.D : null);
+            for (int cycle = 0; cycle < Beam.LINES * Beam.CYCLES_PER_LINE; cycle++) {
+                game.machine.run(1);
+                int pc = game.machine.cpu().pc();
+                steps += pc == move && previous != move ? 1 : 0;
+                previous = pc;
+            }
+            HiRes.decode(game.machine.screen().video(), pixels);
+            int by = game.peek("by");
+            if (by > 70 && by < 160 && !ballOnScreen()) {
+                without++;
+            }
+        }
+
+        assertEquals(3, game.peek("lives"), "the ball was lost, which pauses the game");
+        assertEquals(1, game.peek("synced"));
+        assertEquals(0, without, "pictures without the ball");
+        assertTrue(steps > pictures * 9 / 10, "steps in " + pictures + " pictures: " + steps);
+    }
+
+    /** Any lit dot between the bricks and the paddle. */
+    private boolean ballOnScreen() {
+        for (int y = 60; y < 170; y++) {
+            for (int x = 14; x < 266; x++) {
+                if (pixels[y * HiRes.WIDTH + x]) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @Test
+    void withoutItTheGameGivesUpWaitingAndTimesItself() throws IOException {
+        start();
+
+        assertEquals(0, game.peek("synced"));
+    }
+
+    @Test
     void missingThreeBallsEndsTheGame() throws IOException {
         start();
         game.hold(Key.A);
