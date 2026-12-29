@@ -8,6 +8,9 @@ public final class Mpf2Machine {
     private final Mpf2Bus bus;
     private final Cpu6502 cpu;
     private final Typist typist;
+    private final TapeTrap tapeTrap;
+    private final boolean trapsTape;
+    private Tape tape;
     /** Cycles run beyond what was asked for, owed back on the next call. */
     private long overrun;
 
@@ -15,6 +18,8 @@ public final class Mpf2Machine {
         bus = new Mpf2Bus(rom);
         cpu = new Cpu6502(bus);
         typist = new Typist(bus.keyboard());
+        tapeTrap = new TapeTrap(bus, cpu);
+        trapsTape = rom.isMpfIi();
         reset();
     }
 
@@ -30,9 +35,23 @@ public final class Mpf2Machine {
         return typist;
     }
 
+    /**
+     * Makes SAVE and LOAD use the tape. Only the known ROM is intercepted; with
+     * any other, or no tape, the ROM's own routines run.
+     */
+    public void insertTape(Tape inserted) {
+        tapeTrap.reset();
+        tape = inserted;
+    }
+
+    public void ejectTape() {
+        tape = null;
+    }
+
     /** The Reset key: clears the soft switches and restarts from the reset vector. */
     public void reset() {
         typist.clear();
+        tapeTrap.reset();
         bus.switches().reset();
         cpu.reset();
         overrun = 0;
@@ -42,6 +61,9 @@ public final class Mpf2Machine {
     public void run(long cycles) {
         long done = overrun;
         while (done < cycles) {
+            if (tape != null && trapsTape && !bus.switches().ramBank()) {
+                tapeTrap.intercept(tape);
+            }
             int step = cpu.step();
             typist.tick(step);
             done += step;

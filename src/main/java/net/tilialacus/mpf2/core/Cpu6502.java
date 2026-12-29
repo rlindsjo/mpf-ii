@@ -216,7 +216,7 @@ public final class Cpu6502 {
             case 0x4C -> { pc = fetch16(); yield 3; }
             case 0x6C -> jumpIndirect();
             case 0x20 -> jumpToSubroutine();
-            case 0x60 -> { pc = (pull16() + 1) & 0xFFFF; yield 6; }
+            case 0x60 -> { returnFromSubroutine(); yield 6; }
             case 0x40 -> { setStatus(pull()); pc = pull16(); yield 6; }
             case 0x00 -> {
                 pc = (pc + 1) & 0xFFFF; // BRK skips the byte after it
@@ -228,6 +228,15 @@ public final class Cpu6502 {
                         "Unsupported opcode $%02X at $%04X".formatted(opcode, opcodeAddress));
             }
         };
+    }
+
+    /** What RTS does, for code that stands in for a ROM routine. */
+    void returnFromSubroutine() {
+        pc = (pull16() + 1) & 0xFFFF;
+    }
+
+    void setA(int value) {
+        a = value & 0xFF;
     }
 
     public int a() {

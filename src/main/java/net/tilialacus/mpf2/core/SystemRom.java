@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Optional;
+import java.util.zip.CRC32;
 
 /**
  * The 16 KB system ROM image. Offset 0 corresponds to address $C000; the first
@@ -13,6 +14,7 @@ public final class SystemRom {
 
     public static final int SIZE = 0x4000;
     public static final String RESOURCE = "/roms/mpf_ii.rom";
+    private static final long MPF_II_CRC = 0x8780189FL;
 
     private final byte[] image;
 
@@ -37,6 +39,13 @@ public final class SystemRom {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** Whether this is the known MPF-II ROM, whose routines can be relied on. */
+    boolean isMpfIi() {
+        CRC32 crc = new CRC32();
+        crc.update(image);
+        return crc.getValue() == MPF_II_CRC;
     }
 
     int read(int address) {
