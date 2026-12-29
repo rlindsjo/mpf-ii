@@ -45,6 +45,19 @@ class MakeTapeTest {
     }
 
     @Test
+    void assemblySourceIsAssembledWhereItSays() throws IOException {
+        Files.writeString(directory.resolve("hi.asm"), " .org $5000\n RTS\n");
+
+        assertEquals(0, run(file("t.tape"), "hi", file("hi.asm")));
+        assertEquals(2, run(file("t.tape"), "hi", file("hi.asm"), "4000"));
+
+        var entries = TapeContents.of(new FileTape(directory.resolve("t.tape")).blocks());
+        assertEquals(1, entries.size());
+        assertEquals(1, entries.get(0).bytes());
+        assertTrue(messages.toString().contains("5000.5000R \"HI\""));
+    }
+
+    @Test
     void failuresLeaveNoTape() {
         assertEquals(1, run(file("t.tape"), "X", file("missing.bin"), "4000"));
         assertEquals(1, run(file("t.tape"), "X", file("missing.bin"), "zz"));

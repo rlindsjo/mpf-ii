@@ -20,8 +20,9 @@ in `src/test/resources`. Without it that test is skipped.
 
 The BASIC commands are described in [docs/basic.md](docs/basic.md).
 
-`examples/breakout.bas` is a small game: paste it, type `RUN`, and move with A
-and D.
+Two versions of a small game are in `examples`, both played with A and D:
+`breakout.bas` (paste it and type `RUN`) and the much faster machine code
+`breakout.asm` (see Making tapes).
 
 ## Keyboard
 
@@ -74,17 +75,27 @@ for tools to add; the emulator skips them.
 `mktape` appends one program to a tape, creating the file if needed:
 
     ./gradlew -q mktape --args="games.tape CANNON cannon.bas"
-    ./gradlew -q mktape --args="games.tape CODE code.bin 4000"
 
 A `.bas` listing needs a line number on every line. It is typed into the ROM
 and saved with `SAVE T`; load it with `LOAD T "CANNON"`.
 
-A binary is stored with its hex load address. Load and start it from the
-monitor, giving the first and last address:
+A binary is stored with its hex load address, and `.asm` source is assembled
+first, at the address its `.org` gives:
+
+    ./gradlew -q mktape --args="games.tape CODE code.bin 4000"
+    ./gradlew -q mktape --args="games.tape BRKOUT examples/breakout.asm"
+
+`mktape` then prints what to type to load and start it from the monitor:
 
     CALL -159
-    4000.40FFR "CODE"
+    4000.471BR "BRKOUT"
     4000G
+
+## Assembler
+
+A small two pass 6502 assembler with the documented instructions: labels,
+constants, `+ - * /`, `<` and `>` for low and high bytes, and `.org`, `.byte`,
+`.word` and `.res`. See `Assembler.java` for the syntax.
 
 ## ROM
 

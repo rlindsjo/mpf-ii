@@ -27,15 +27,18 @@ import net.tilialacus.mpf2.asm.Opcodes.Mode;
  * </pre>
  *
  * Expressions are numbers, symbols and {@code *} (the current address) joined by
- * {@code +} and {@code -}, optionally led by {@code <} or {@code >} for the low
- * or high byte. An operand uses the zero page form when its value is known to be
+ * {@code + - * /}, multiplication first, optionally led by {@code <} or
+ * {@code >} for the low or high byte. An operand uses the zero page form when its value is known to be
  * below 256 where it is used.
  */
 public final class Assembler {
 
     private static final Pattern CONSTANT = Pattern.compile("([A-Za-z_]\\w*)\\s*=\\s*(.+)");
     private static final Pattern LABEL = Pattern.compile("([A-Za-z_]\\w*):\\s*(.*)");
-    private static final Pattern TERM = Pattern.compile("\\s*([+-])?\\s*(\\$[0-9A-Fa-f]+|%[01]+|\\d+|'.'|[A-Za-z_]\\w*|\\*)\\s*");
+    private static final Pattern TOKEN =
+            Pattern.compile("\\s*(\\$[0-9A-Fa-f]+|%[01]+|\\d+|'.'|[A-Za-z_]\\w*|[-+*/])\\s*");
+    /** A comma that is not itself inside a character literal. */
+    private static final Pattern SEPARATOR = Pattern.compile(",(?=(?:[^']|'.')*$)");
 
     private final Map<String, Integer> symbols = new TreeMap<>();
     /** Whether each instruction, in order, was given the zero page form in pass one. */
@@ -167,39 +170,70 @@ public final class Assembler {
     }
 
     private boolean known(String expression) {
-        Matcher term = TERM.matcher(stripByteOperator(expression));
-        while (term.find()) {
-            String text = term.group(2);
-            if (Character.isLetter(text.charAt(0)) || text.charAt(0) == '_') {
-                if (!symbols.containsKey(text)) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return tokens(stripByteOperator(expression)).stream()
+                .filter(token -> Character.isLetter(token.charAt(0)) || token.charAt(0) == '_')
+                .allMatch(symbols::containsKey);
     }
 
-    /** Unknown symbols count as zero in the first pass. */
+    /** A sum of products. Unknown symbols count as zero in the first pass. */
     private int value(String expression) {
         String text = expression.strip();
-        char operator = text.isEmpty() ? ' ' : text.charAt(0);
-        String sum = stripByteOperator(text);
-        Matcher term = TERM.matcher(sum);
+        char byteOperator = text.isEmpty() ? ' ' : text.charAt(0);
+        List<String> tokens = tokens(stripByteOperator(text));
         int total = 0;
-        int end = 0;
-        while (term.find() && term.start() == end && (end == 0 || term.group(1) != null)) {
-            int value = term(term.group(2));
-            total += "-".equals(term.group(1)) ? -value : value;
-            end = term.end();
+        int sign = 1;
+        int at = 0;
+        if (!tokens.isEmpty() && (tokens.get(0).equals("-") || tokens.get(0).equals("+"))) {
+            sign = tokens.get(at++).equals("-") ? -1 : 1;
         }
-        if (end == 0 || end != sum.length()) {
-            throw error("cannot read: " + expression);
+        while (true) {
+            int product = operand(tokens, at++, expression);
+            while (at < tokens.size() && (tokens.get(at).equals("*") || tokens.get(at).equals("/"))) {
+                boolean times = tokens.get(at++).equals("*");
+                int factor = operand(tokens, at++, expression);
+                if (!times && factor == 0 && finalPass) {
+                    throw error("division by zero: " + expression);
+                }
+                product = times ? product * factor : factor == 0 ? 0 : product / factor;
+            }
+            total += sign * product;
+            if (at == tokens.size()) {
+                break;
+            }
+            String operator = tokens.get(at++);
+            if (!operator.equals("+") && !operator.equals("-")) {
+                throw error("cannot read: " + expression);
+            }
+            sign = operator.equals("-") ? -1 : 1;
         }
-        return switch (operator) {
+        return switch (byteOperator) {
             case '<' -> total & 0xFF;
             case '>' -> (total >> 8) & 0xFF;
             default -> total;
         };
+    }
+
+    /** The number or name at a position; {@code *} there is the current address. */
+    private int operand(List<String> tokens, int at, String expression) {
+        if (at >= tokens.size() || "+-/".contains(tokens.get(at))) {
+            throw error("cannot read: " + expression);
+        }
+        return term(tokens.get(at));
+    }
+
+    /** Empty if any part of the text is not a token. */
+    private static List<String> tokens(String text) {
+        List<String> tokens = new ArrayList<>();
+        Matcher token = TOKEN.matcher(text);
+        int end = 0;
+        while (end < text.length()) {
+            if (!token.find(end) || token.start() != end) {
+                return List.of();
+            }
+            tokens.add(token.group(1));
+            end = token.end();
+        }
+        return tokens;
     }
 
     private static String stripByteOperator(String text) {
@@ -268,7 +302,7 @@ public final class Assembler {
 
     /** Splits at commas outside character literals. */
     private List<String> list(String operand) {
-        return List.of(operand.split(",(?!')|(?<=',),", -1));
+        return List.of(SEPARATOR.split(operand, -1));
     }
 
     private static String withoutComment(String text) {

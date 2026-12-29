@@ -10,15 +10,18 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
+import net.tilialacus.mpf2.asm.Assembler;
+import net.tilialacus.mpf2.asm.Program;
 import net.tilialacus.mpf2.core.FileTape;
 import net.tilialacus.mpf2.core.SystemRom;
 import net.tilialacus.mpf2.core.TapeMaker;
 
-/** Appends a BASIC listing or a binary file to a tape. */
+/** Appends a BASIC listing, assembly source or a binary file to a tape. */
 public final class MakeTape {
 
     private static final String USAGE = """
             usage: mktape <tape> <name> <listing.bas>
+                   mktape <tape> <name> <source.asm>
                    mktape <tape> <name> <file.bin> <hex load address>
             The name is 1 to 6 letters or digits.""";
 
@@ -39,12 +42,30 @@ public final class MakeTape {
         String name = args[1];
         Path source = Path.of(args[2]);
         try {
-            List<byte[]> blocks = args.length == 4
-                    ? TapeMaker.binary(name, address(args[3]), Files.readAllBytes(source))
-                    : TapeMaker.basic(rom(), name, Files.readString(source, StandardCharsets.UTF_8));
+            List<byte[]> blocks;
+            String howToRun = null;
+            if (source.toString().toLowerCase(Locale.ROOT).endsWith(".asm")) {
+                if (args.length == 4) {
+                    err.println("mktape: an .asm file gives its own address with .org");
+                    return 2;
+                }
+                Program program = Assembler.assemble(Files.readString(source, StandardCharsets.UTF_8));
+                blocks = TapeMaker.binary(name, program.origin(), program.code());
+                howToRun = howToRun(name, program.origin(), program.code().length);
+            } else if (args.length == 4) {
+                int address = address(args[3]);
+                byte[] data = Files.readAllBytes(source);
+                blocks = TapeMaker.binary(name, address, data);
+                howToRun = howToRun(name, address, data.length);
+            } else {
+                blocks = TapeMaker.basic(rom(), name, Files.readString(source, StandardCharsets.UTF_8));
+            }
             FileTape file = new FileTape(tape);
             blocks.forEach(file::write);
             out.println("Added " + name.toUpperCase(Locale.ROOT) + " to " + tape);
+            if (howToRun != null) {
+                out.println(howToRun);
+            }
             return 0;
         } catch (NoSuchFileException e) {
             err.println("mktape: no such file: " + e.getMessage());
@@ -53,6 +74,12 @@ public final class MakeTape {
             err.println("mktape: " + e.getMessage() + (e.getCause() == null ? "" : ": " + e.getCause()));
             return 1;
         }
+    }
+
+    /** What to type to load and start a binary from the monitor. */
+    private static String howToRun(String name, int address, int length) {
+        return "Run it with:%n    CALL -159%n    %04X.%04XR \"%s\"%n    %04XG".formatted(
+                address, address + length - 1, name.toUpperCase(Locale.ROOT), address);
     }
 
     /** Accepts 4000, $4000 and 0x4000. */

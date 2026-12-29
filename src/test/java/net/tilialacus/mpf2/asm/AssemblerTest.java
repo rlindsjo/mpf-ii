@@ -89,6 +89,16 @@ class AssemblerTest {
     }
 
     @Test
+    void multiplicationComesBeforeAddition() {
+        assertArrayEquals(bytes(14, 90, 3, 0x02, 0x40), code("N = 5\n.byte 2+3*4, N*18, 7/2\n.word *-1+0"));
+    }
+
+    @Test
+    void characterListsNeedNoSpaces() {
+        assertArrayEquals(bytes('S', ',', ' ', '\''), code(".byte 'S',',',' ','" + "''"));
+    }
+
+    @Test
     void mistakesAreReportedWithTheirLine() {
         assertEquals("line 2: no such instruction: LDQ", errorFor("LDQ #1"));
         assertEquals("line 2: STA cannot be used with: #1", errorFor("STA #1"));
@@ -96,6 +106,7 @@ class AssemblerTest {
         assertEquals("line 2: value out of range: 256", errorFor("LDA #256"));
         assertEquals("line 3: defined twice: a1", errorFor("a1: NOP\na1: NOP"));
         assertEquals("line 2: cannot read: 1 2", errorFor("LDA #1 2"));
+        assertEquals("line 2: cannot read: 1+", errorFor("LDA #1+"));
         assertEquals("line 2: branch is too far: 200", errorFor("BNE far\n.res 200\nfar: RTS"));
     }
 
