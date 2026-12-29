@@ -30,6 +30,25 @@ Type as usual: the character your layout produces is what the MPF-II gets.
 | Ctrl + letter | Ctrl + letter (Ctrl+C stops a program) |
 | F12, or Machine > Reset | Reset |
 
+## Tape
+
+`SAVE` and `LOAD` use a file instead of audio. Choose one with Tape > Insert;
+a new name gives an empty tape.
+
+| Command | Does |
+| --- | --- |
+| `SAVE T "NAME"` | Appends the program, with a name of up to 6 characters |
+| `LOAD T "NAME"` | Finds the program by name, anywhere on the tape |
+| `LOAD T` | Loads the next program |
+| `SAVE A`, `LOAD A` | Same, in the unnamed Apple II format |
+
+The monitor's `W` and `R` commands use the tape too. After the last program,
+loading waits until Reset. Tape > Rewind starts over.
+
+The file is `MPFT`, a version byte, then records of type, 2 byte length (low
+first) and payload. `D` records are tape blocks. `N` records are free-form names
+for tools to add; the emulator skips them.
+
 ## ROM
 
 The system ROM is not included. See `src/main/resources/roms/README.md`.

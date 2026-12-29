@@ -7,6 +7,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
+import java.io.UncheckedIOException;
 import java.util.Optional;
 
 import javax.swing.JFrame;
@@ -53,8 +54,8 @@ public final class Main {
         refresh.addActionListener(event -> {
             try {
                 machine.run(pacer.cyclesUntil(System.nanoTime()));
-            } catch (IllegalStateException e) {
-                // An undocumented opcode: freeze the picture and say why.
+            } catch (IllegalStateException | UncheckedIOException e) {
+                // An undocumented opcode or a bad tape file: freeze and say why.
                 refresh.stop();
                 window.setTitle(TITLE + " - halted: " + e.getMessage());
             }
@@ -63,11 +64,13 @@ public final class Main {
         });
         refresh.start();
 
-        window.setJMenuBar(menu(() -> {
+        JMenuBar menus = menu(() -> {
             machine.reset();
             window.setTitle(TITLE);
             refresh.start();
-        }));
+        });
+        menus.add(new TapeMenu(window, machine));
+        window.setJMenuBar(menus);
         window.pack();
         connectKeyboard(screen, new KeyboardInput(machine.typist()));
         window.addWindowListener(new WindowAdapter() {
