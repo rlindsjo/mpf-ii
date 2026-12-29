@@ -1,5 +1,7 @@
 package net.tilialacus.mpf2.core;
 
+import java.util.function.IntUnaryOperator;
+
 /**
  * NMOS 6502 with the documented instruction set. Instructions execute as a
  * whole and report how many clock cycles they took.
@@ -77,6 +79,67 @@ public final class Cpu6502 {
             case 0x84 -> store(zeroPage(), y, 3);
             case 0x94 -> store(zeroPageX(), y, 4);
             case 0x8C -> store(absolute(), y, 4);
+            // Transfers
+            case 0xAA -> { x = setNZ(a); yield 2; }
+            case 0xA8 -> { y = setNZ(a); yield 2; }
+            case 0x8A -> { a = setNZ(x); yield 2; }
+            case 0x98 -> { a = setNZ(y); yield 2; }
+            case 0xBA -> { x = setNZ(sp); yield 2; }
+            case 0x9A -> { sp = x; yield 2; }
+            // Stack
+            case 0x48 -> { push(a); yield 3; }
+            case 0x08 -> { push(p | BREAK); yield 3; }
+            case 0x68 -> { a = setNZ(pull()); yield 4; }
+            case 0x28 -> { setStatus(pull()); yield 4; }
+            // Flags
+            case 0x18 -> { setFlag(CARRY, false); yield 2; }
+            case 0x38 -> { setFlag(CARRY, true); yield 2; }
+            case 0x58 -> { setFlag(INTERRUPT, false); yield 2; }
+            case 0x78 -> { setFlag(INTERRUPT, true); yield 2; }
+            case 0xB8 -> { setFlag(OVERFLOW, false); yield 2; }
+            case 0xD8 -> { setFlag(DECIMAL, false); yield 2; }
+            case 0xF8 -> { setFlag(DECIMAL, true); yield 2; }
+            case 0xEA -> 2;
+            // Increment and decrement
+            case 0xE8 -> { x = increment(x); yield 2; }
+            case 0xC8 -> { y = increment(y); yield 2; }
+            case 0xCA -> { x = decrement(x); yield 2; }
+            case 0x88 -> { y = decrement(y); yield 2; }
+            case 0xE6 -> modify(zeroPage(), this::increment, 5);
+            case 0xF6 -> modify(zeroPageX(), this::increment, 6);
+            case 0xEE -> modify(absolute(), this::increment, 6);
+            case 0xFE -> modify(absoluteX(), this::increment, 7);
+            case 0xC6 -> modify(zeroPage(), this::decrement, 5);
+            case 0xD6 -> modify(zeroPageX(), this::decrement, 6);
+            case 0xCE -> modify(absolute(), this::decrement, 6);
+            case 0xDE -> modify(absoluteX(), this::decrement, 7);
+            // Logic
+            case 0x09 -> { a = setNZ(a | bus.read(immediate())); yield 2; }
+            case 0x05 -> { a = setNZ(a | bus.read(zeroPage())); yield 3; }
+            case 0x15 -> { a = setNZ(a | bus.read(zeroPageX())); yield 4; }
+            case 0x0D -> { a = setNZ(a | bus.read(absolute())); yield 4; }
+            case 0x1D -> { a = setNZ(a | bus.read(absoluteX())); yield 4 + crossed; }
+            case 0x19 -> { a = setNZ(a | bus.read(absoluteY())); yield 4 + crossed; }
+            case 0x01 -> { a = setNZ(a | bus.read(indirectX())); yield 6; }
+            case 0x11 -> { a = setNZ(a | bus.read(indirectY())); yield 5 + crossed; }
+            case 0x29 -> { a = setNZ(a & bus.read(immediate())); yield 2; }
+            case 0x25 -> { a = setNZ(a & bus.read(zeroPage())); yield 3; }
+            case 0x35 -> { a = setNZ(a & bus.read(zeroPageX())); yield 4; }
+            case 0x2D -> { a = setNZ(a & bus.read(absolute())); yield 4; }
+            case 0x3D -> { a = setNZ(a & bus.read(absoluteX())); yield 4 + crossed; }
+            case 0x39 -> { a = setNZ(a & bus.read(absoluteY())); yield 4 + crossed; }
+            case 0x21 -> { a = setNZ(a & bus.read(indirectX())); yield 6; }
+            case 0x31 -> { a = setNZ(a & bus.read(indirectY())); yield 5 + crossed; }
+            case 0x49 -> { a = setNZ(a ^ bus.read(immediate())); yield 2; }
+            case 0x45 -> { a = setNZ(a ^ bus.read(zeroPage())); yield 3; }
+            case 0x55 -> { a = setNZ(a ^ bus.read(zeroPageX())); yield 4; }
+            case 0x4D -> { a = setNZ(a ^ bus.read(absolute())); yield 4; }
+            case 0x5D -> { a = setNZ(a ^ bus.read(absoluteX())); yield 4 + crossed; }
+            case 0x59 -> { a = setNZ(a ^ bus.read(absoluteY())); yield 4 + crossed; }
+            case 0x41 -> { a = setNZ(a ^ bus.read(indirectX())); yield 6; }
+            case 0x51 -> { a = setNZ(a ^ bus.read(indirectY())); yield 5 + crossed; }
+            case 0x24 -> { bit(bus.read(zeroPage())); yield 3; }
+            case 0x2C -> { bit(bus.read(absolute())); yield 4; }
             default -> {
                 pc = opcodeAddress;
                 throw new IllegalStateException(
@@ -196,5 +259,39 @@ public final class Cpu6502 {
 
     private void setFlag(int flag, boolean on) {
         p = on ? p | flag : p & ~flag;
+    }
+
+    private void push(int value) {
+        bus.write(STACK | sp, value);
+        sp = (sp - 1) & 0xFF;
+    }
+
+    private int pull() {
+        sp = (sp + 1) & 0xFF;
+        return bus.read(STACK | sp);
+    }
+
+    /** B and the unused bit are not real latches; pulling leaves B clear. */
+    private void setStatus(int value) {
+        p = (value & ~BREAK) | UNUSED;
+    }
+
+    private int modify(int address, IntUnaryOperator operation, int cycles) {
+        bus.write(address, operation.applyAsInt(bus.read(address)));
+        return cycles;
+    }
+
+    private int increment(int value) {
+        return setNZ((value + 1) & 0xFF);
+    }
+
+    private int decrement(int value) {
+        return setNZ((value - 1) & 0xFF);
+    }
+
+    private void bit(int value) {
+        setFlag(ZERO, (a & value) == 0);
+        setFlag(NEGATIVE, (value & 0x80) != 0);
+        setFlag(OVERFLOW, (value & 0x40) != 0);
     }
 }
