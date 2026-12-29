@@ -1,0 +1,103 @@
+package net.tilialacus.mpf2.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Keeps {@code docs/basic.md} true: its examples are run on the ROM. */
+class BasicReferenceTest {
+
+    private static final Path REFERENCE = Path.of("docs/basic.md");
+    private static final Pattern EXAMPLE = Pattern.compile(
+            "### ([^\\n]+)\\n(?:(?!###|```).)*```basic\\n(.*?)```(?:\\s*```text\\n(.*?)```)?",
+            Pattern.DOTALL);
+    /** Where the keyword table starts in the ROM, and how many words it has. */
+    private static final int KEYWORDS = 0xC3B0;
+    private static final int KEYWORD_COUNT = 112;
+
+    @TempDir
+    Path directory;
+
+    private static SystemRom rom() {
+        Optional<SystemRom> rom = SystemRom.fromClasspath();
+        assumeTrue(rom.isPresent(), "system ROM is not available");
+        return rom.get();
+    }
+
+    @TestFactory
+    Stream<DynamicTest> everyExampleRunsAsShown() throws IOException {
+        Matcher examples = EXAMPLE.matcher(Files.readString(REFERENCE));
+        List<String[]> found = examples.results()
+                .map(r -> new String[] {r.group(1), r.group(2), r.group(3)})
+                .toList();
+        assertTrue(found.size() > 50, "examples found: " + found.size());
+        return found.stream().map(e -> DynamicTest.dynamicTest(e[0], () -> check(e[1], e[2])));
+    }
+
+    private void check(String program, String expected) {
+        BasicConsole console = new BasicConsole(rom());
+        console.machine.insertTape(new FileTape(directory.resolve("reference.tape")));
+
+        String printed = console.paste(program);
+
+        // What follows the first RUN, apart from empty lines and bare prompts.
+        int run = printed.indexOf("RUN");
+        assertTrue(run >= 0, "the example never says RUN: " + printed);
+        String after = printed.substring(printed.indexOf('\n', run) + 1);
+        assertEquals(tidy(expected == null ? "" : expected), tidy(after));
+    }
+
+    private static String tidy(String text) {
+        return String.join("\n", text.lines()
+                .map(String::stripTrailing)
+                .filter(line -> !line.isEmpty() && !line.equals(">"))
+                .toList());
+    }
+
+    @Test
+    void mpShowsTheSecondScreenAndMaTheFirst() {
+        BasicConsole console = new BasicConsole(rom());
+
+        console.paste("MP");
+        assertTrue(console.machine.bus().switches().pageTwo());
+
+        console.paste("MA");
+        assertTrue(!console.machine.bus().switches().pageTwo());
+    }
+
+    @Test
+    void everyKeywordInTheRomIsMentioned() throws IOException {
+        SystemRom rom = rom();
+        String reference = Files.readString(REFERENCE);
+        StringBuilder word = new StringBuilder();
+        int count = 0;
+        for (int address = KEYWORDS; count < KEYWORD_COUNT; address++) {
+            int value = rom.read(address);
+            word.append((char) (value & 0x7F));
+            if ((value & 0x80) != 0) {
+                String keyword = word.toString();
+                word.setLength(0);
+                count++;
+                // Operators and words that only occur inside other commands.
+                if (keyword.length() > 1 && !List.of("AT", "NOT", "AND", "OR").contains(keyword)) {
+                    assertTrue(reference.contains(keyword), "missing: " + keyword);
+                }
+            }
+        }
+        assertEquals(KEYWORD_COUNT, count);
+    }
+}

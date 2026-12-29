@@ -18,6 +18,8 @@ in `src/test/resources`. Without it that test is skipped.
 - `net.tilialacus.mpf2.core` – machine logic, no UI dependencies
 - `net.tilialacus.mpf2.app` – Swing presentation and input
 
+The BASIC commands are described in [docs/basic.md](docs/basic.md).
+
 ## Keyboard
 
 Type as usual: the character your layout produces is what the MPF-II gets.
