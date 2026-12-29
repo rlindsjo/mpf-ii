@@ -10,3 +10,6 @@ mpf2.zip
 
 # Klaus Dormann's 6502 functional test (GPL-3), fetched separately.
 6502_functional_test.bin
+
+# Tapes hold your own saved programs.
+*.tape
