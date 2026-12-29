@@ -1,11 +1,19 @@
 package net.tilialacus.mpf2.app;
 
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.util.Optional;
 
 import javax.swing.JFrame;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
@@ -54,12 +62,64 @@ public final class Main {
             screen.repaint();
         });
         refresh.start();
+
+        window.setJMenuBar(menu(() -> {
+            machine.reset();
+            window.setTitle(TITLE);
+            refresh.start();
+        }));
+        window.pack();
+        connectKeyboard(screen, new KeyboardInput(machine.typist()));
         window.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent event) {
                 refresh.stop();
             }
         });
+    }
+
+    private static JMenuBar menu(Runnable reset) {
+        JMenuItem item = new JMenuItem("Reset");
+        item.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0));
+        item.addActionListener(event -> reset.run());
+        JMenu menu = new JMenu("Machine");
+        menu.add(item);
+        JMenuBar bar = new JMenuBar();
+        bar.add(menu);
+        return bar;
+    }
+
+    private static void connectKeyboard(ScreenPanel screen, KeyboardInput input) {
+        screen.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent event) {
+                // Command shortcuts belong to the host; AltGr also reports Ctrl.
+                if (!event.isMetaDown()) {
+                    input.keyPressed(event.getKeyCode(),
+                            event.isControlDown() && !event.isAltDown() && !event.isAltGraphDown());
+                }
+            }
+
+            @Override
+            public void keyTyped(KeyEvent event) {
+                if (!event.isMetaDown()) {
+                    input.keyTyped(event.getKeyChar());
+                }
+            }
+
+            @Override
+            public void keyReleased(KeyEvent event) {
+                input.keyReleased(event.getKeyCode());
+            }
+        });
+        screen.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent event) {
+                input.focusLost();
+            }
+        });
+        screen.setFocusable(true);
+        screen.requestFocusInWindow();
     }
 
     private static void showTestPattern() {

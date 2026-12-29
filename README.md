@@ -18,6 +18,18 @@ in `src/test/resources`. Without it that test is skipped.
 - `net.tilialacus.mpf2.core` – machine logic, no UI dependencies
 - `net.tilialacus.mpf2.app` – Swing presentation and input
 
+## Keyboard
+
+Type as usual: the character your layout produces is what the MPF-II gets.
+
+| Host | MPF-II |
+| --- | --- |
+| Enter | Return |
+| Arrows | Arrows |
+| Backspace | Left arrow |
+| Ctrl + letter | Ctrl + letter (Ctrl+C stops a program) |
+| F12, or Machine > Reset | Reset |
+
 ## ROM
 
 The system ROM is not included. See `src/main/resources/roms/README.md`.

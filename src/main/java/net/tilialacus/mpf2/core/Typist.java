@@ -13,7 +13,7 @@ import java.util.Set;
  * read often enough, however briefly the host key was tapped. A held stroke then
  * stays down as long as the host key does and nothing else is waiting.
  */
-public final class Typist {
+public final class Typist implements Keystrokes {
 
     static final int MIN_HOLD = Mpf2Machine.CLOCK_HZ / 50; // 20 ms
     static final int MIN_GAP = Mpf2Machine.CLOCK_HZ / 50;
@@ -47,10 +47,8 @@ public final class Typist {
         this.matrix = matrix;
     }
 
-    /**
-     * A host key went down. Repeats from the same source are ignored until it
-     * has been released.
-     */
+    /** Repeats from a source are ignored until it has been released. */
+    @Override
     public void press(int source, Set<Key> keys) {
         if (isDown(held, source) || waiting.stream().anyMatch(s -> isDown(s, source))) {
             return;
@@ -58,7 +56,7 @@ public final class Typist {
         waiting.add(new Stroke(source, Set.copyOf(keys)));
     }
 
-    /** A host key came up. */
+    @Override
     public void release(int source) {
         if (isDown(held, source)) {
             held.lifted = true;
@@ -66,6 +64,7 @@ public final class Typist {
         waiting.stream().filter(s -> isDown(s, source)).forEach(s -> s.lifted = true);
     }
 
+    @Override
     public void releaseAll() {
         if (held != null) {
             held.lifted = true;
