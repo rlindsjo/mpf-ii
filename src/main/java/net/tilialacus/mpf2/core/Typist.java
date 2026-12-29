@@ -57,10 +57,13 @@ public final class Typist implements Keystrokes {
         this.matrix = matrix;
     }
 
-    /** Whether pasted strokes are still being played. */
+    /**
+     * Whether pasted strokes are still waiting their turn. The last one does not
+     * count once it is down: it may stay there for as long as a program it
+     * started keeps running.
+     */
     public boolean pasting() {
-        return (held != null && held.source == NO_SOURCE)
-                || waiting.stream().anyMatch(s -> s.source == NO_SOURCE);
+        return waiting.stream().anyMatch(s -> s.source == NO_SOURCE);
     }
 
     /** Whether any stroke is still to be played or let go. */

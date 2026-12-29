@@ -178,7 +178,10 @@ class TypistTest {
 
         typist.type(Set.of(Key.B));
         assertTrue(typist.pasting());
-        typist.clear();
+        readKey(); // the host's key
+        typist.release(1);
+        readKey();
+        readGap(); // the last pasted stroke goes down
         assertFalse(typist.pasting());
     }
 
