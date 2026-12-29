@@ -18,7 +18,9 @@ public final class Cpu6502 {
     private static final int NEGATIVE = 0x80;
 
     private static final int STACK = 0x0100;
+    private static final int NMI_VECTOR = 0xFFFA;
     private static final int RESET_VECTOR = 0xFFFC;
+    private static final int IRQ_VECTOR = 0xFFFE;
 
     private final Bus bus;
 
@@ -39,6 +41,15 @@ public final class Cpu6502 {
         sp = 0xFD;
         p |= INTERRUPT;
         pc = read16(RESET_VECTOR);
+    }
+
+    /** Signals a maskable interrupt; returns the cycles taken, 0 if masked. */
+    public int irq() {
+        return (p & INTERRUPT) != 0 ? 0 : interrupt(IRQ_VECTOR, p & ~BREAK);
+    }
+
+    public int nmi() {
+        return interrupt(NMI_VECTOR, p & ~BREAK);
     }
 
     /** Executes one instruction and returns the cycles it took. */
@@ -192,6 +203,25 @@ public final class Cpu6502 {
             case 0x76 -> modify(zeroPageX(), this::ror, 6);
             case 0x6E -> modify(absolute(), this::ror, 6);
             case 0x7E -> modify(absoluteX(), this::ror, 7);
+            // Branches
+            case 0x10 -> branch((p & NEGATIVE) == 0);
+            case 0x30 -> branch((p & NEGATIVE) != 0);
+            case 0x50 -> branch((p & OVERFLOW) == 0);
+            case 0x70 -> branch((p & OVERFLOW) != 0);
+            case 0x90 -> branch((p & CARRY) == 0);
+            case 0xB0 -> branch((p & CARRY) != 0);
+            case 0xD0 -> branch((p & ZERO) == 0);
+            case 0xF0 -> branch((p & ZERO) != 0);
+            // Jumps, subroutines and interrupts
+            case 0x4C -> { pc = fetch16(); yield 3; }
+            case 0x6C -> jumpIndirect();
+            case 0x20 -> jumpToSubroutine();
+            case 0x60 -> { pc = (pull16() + 1) & 0xFFFF; yield 6; }
+            case 0x40 -> { setStatus(pull()); pc = pull16(); yield 6; }
+            case 0x00 -> {
+                pc = (pc + 1) & 0xFFFF; // BRK skips the byte after it
+                yield interrupt(IRQ_VECTOR, p | BREAK);
+            }
             default -> {
                 pc = opcodeAddress;
                 throw new IllegalStateException(
@@ -418,5 +448,49 @@ public final class Cpu6502 {
 
     private int ror(int value) {
         return shiftRight(value, p & CARRY);
+    }
+
+    private void push16(int value) {
+        push((value >> 8) & 0xFF);
+        push(value & 0xFF);
+    }
+
+    private int pull16() {
+        int low = pull();
+        return low | (pull() << 8);
+    }
+
+    private int branch(boolean taken) {
+        int offset = (byte) fetch();
+        if (!taken) {
+            return 2;
+        }
+        int target = (pc + offset) & 0xFFFF;
+        int cycles = (pc ^ target) > 0xFF ? 4 : 3;
+        pc = target;
+        return cycles;
+    }
+
+    /** The NMOS chip never carries into the pointer's high byte. */
+    private int jumpIndirect() {
+        int pointer = fetch16();
+        int high = (pointer & 0xFF00) | ((pointer + 1) & 0xFF);
+        pc = bus.read(pointer) | (bus.read(high) << 8);
+        return 5;
+    }
+
+    private int jumpToSubroutine() {
+        int target = fetch16();
+        push16((pc - 1) & 0xFFFF);
+        pc = target;
+        return 6;
+    }
+
+    private int interrupt(int vector, int pushedStatus) {
+        push16(pc);
+        push(pushedStatus);
+        p |= INTERRUPT;
+        pc = read16(vector);
+        return 7;
     }
 }
