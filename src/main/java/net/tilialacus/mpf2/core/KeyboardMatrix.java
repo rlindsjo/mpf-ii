@@ -10,6 +10,9 @@ public final class KeyboardMatrix {
 
     private final Set<Key> pressed = EnumSet.noneOf(Key.class);
 
+    private int keyReads;
+    private int emptyReads;
+
     public void press(Key key) {
         pressed.add(key);
     }
@@ -22,17 +25,39 @@ public final class KeyboardMatrix {
         pressed.clear();
     }
 
+    /** Scans since {@link #forgetReads} that returned a key other than a modifier. */
+    int keyReads() {
+        return keyReads;
+    }
+
+    /** Scans of row 0, so about one per pass, that returned nothing since {@link #forgetReads}. */
+    int emptyReads() {
+        return emptyReads;
+    }
+
+    void forgetReads() {
+        keyReads = 0;
+        emptyReads = 0;
+    }
+
     /**
      * @param rowMask     one bit for each of the rows 0-7 to scan
      * @param includeCtrl whether the Ctrl line is gated onto the columns
      */
     int scan(int rowMask, boolean includeCtrl) {
         int columns = 0;
+        boolean typed = false;
         for (Key key : pressed) {
             boolean selected = key.row == CTRL_ROW ? includeCtrl : (rowMask & (1 << key.row)) != 0;
             if (selected) {
                 columns |= 1 << key.column;
+                typed |= key != Key.SHIFT && key != Key.CONTROL;
             }
+        }
+        if (typed) {
+            keyReads++;
+        } else if (columns == 0 && (rowMask & 1) != 0) {
+            emptyReads++;
         }
         return columns;
     }

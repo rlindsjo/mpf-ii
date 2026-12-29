@@ -7,12 +7,14 @@ public final class Mpf2Machine {
 
     private final Mpf2Bus bus;
     private final Cpu6502 cpu;
+    private final Typist typist;
     /** Cycles run beyond what was asked for, owed back on the next call. */
     private long overrun;
 
     public Mpf2Machine(SystemRom rom) {
         bus = new Mpf2Bus(rom);
         cpu = new Cpu6502(bus);
+        typist = new Typist(bus.keyboard());
         reset();
     }
 
@@ -24,8 +26,13 @@ public final class Mpf2Machine {
         return cpu;
     }
 
+    public Typist typist() {
+        return typist;
+    }
+
     /** The Reset key: clears the soft switches and restarts from the reset vector. */
     public void reset() {
+        typist.clear();
         bus.switches().reset();
         cpu.reset();
         overrun = 0;
@@ -35,7 +42,9 @@ public final class Mpf2Machine {
     public void run(long cycles) {
         long done = overrun;
         while (done < cycles) {
-            done += cpu.step();
+            int step = cpu.step();
+            typist.tick(step);
+            done += step;
         }
         overrun = done - cycles;
     }
