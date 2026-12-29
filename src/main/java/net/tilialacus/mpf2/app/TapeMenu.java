@@ -2,14 +2,18 @@ package net.tilialacus.mpf2.app;
 
 import java.awt.Component;
 import java.io.File;
+import java.io.UncheckedIOException;
 
 import javax.swing.JFileChooser;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 
 import net.tilialacus.mpf2.core.FileTape;
 import net.tilialacus.mpf2.core.Mpf2Machine;
-import net.tilialacus.mpf2.core.Tape;
+import net.tilialacus.mpf2.core.TapeContents;
 
 /** Choosing the file that SAVE and LOAD use. */
 final class TapeMenu extends JMenu {
@@ -21,10 +25,12 @@ final class TapeMenu extends JMenu {
         JMenuItem rewind = new JMenuItem("Rewind");
         JMenuItem eject = new JMenuItem("Eject");
         JMenuItem insert = new JMenuItem("Insert...");
+        JMenuItem contents = new JMenuItem("Contents...");
+        contents.setEnabled(false);
         rewind.setEnabled(false);
         eject.setEnabled(false);
 
-        Tape[] inserted = new Tape[1];
+        FileTape[] inserted = new FileTape[1];
         insert.addActionListener(event -> {
             JFileChooser chooser = new JFileChooser();
             chooser.setSelectedFile(new File("programs.tape"));
@@ -36,6 +42,7 @@ final class TapeMenu extends JMenu {
                 setText("Tape: " + file.getName());
                 rewind.setEnabled(true);
                 eject.setEnabled(true);
+                contents.setEnabled(true);
             }
         });
         rewind.addActionListener(event -> inserted[0].rewind());
@@ -45,10 +52,25 @@ final class TapeMenu extends JMenu {
             setText("Tape");
             rewind.setEnabled(false);
             eject.setEnabled(false);
+            contents.setEnabled(false);
         });
+        contents.addActionListener(event -> showContents(parent, inserted[0]));
 
         add(insert);
+        add(contents);
         add(rewind);
         add(eject);
+    }
+
+    private static void showContents(Component parent, FileTape tape) {
+        try {
+            JTextArea list = new JTextArea(TapeListing.of(TapeContents.of(tape.blocks())), 12, 36);
+            list.setEditable(false);
+            JOptionPane.showMessageDialog(parent, new JScrollPane(list), "Tape contents",
+                    JOptionPane.PLAIN_MESSAGE);
+        } catch (UncheckedIOException e) {
+            JOptionPane.showMessageDialog(parent, e.getCause().getMessage(), "Tape contents",
+                    JOptionPane.ERROR_MESSAGE);
+        }
     }
 }

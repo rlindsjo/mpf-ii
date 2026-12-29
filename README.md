@@ -43,7 +43,8 @@ a new name gives an empty tape.
 | `SAVE A`, `LOAD A` | Same, in the unnamed Apple II format |
 
 The monitor's `W` and `R` commands use the tape too. After the last program,
-loading waits until Reset. Tape > Rewind starts over.
+loading waits until Reset. Tape > Rewind starts over, and Tape > Contents lists
+what is there.
 
 The file is `MPFT`, a version byte, then records of type, 2 byte length (low
 first) and payload. `D` records are tape blocks. `N` records are free-form names
