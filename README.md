@@ -103,6 +103,12 @@ A small two pass 6502 assembler with the documented instructions: labels,
 constants, `+ - * /`, `<` and `>` for low and high bytes, and `.org`, `.byte`,
 `.word` and `.res`. See `Assembler.java` for the syntax.
 
+## Reference
+
+- [BASIC](docs/basic.md)
+- [Monitor commands and ROM routines](docs/monitor.md)
+- [Hardware](docs/hardware.md)
+
 ## ROM
 
 The system ROM is not included. See `src/main/resources/roms/README.md`.
