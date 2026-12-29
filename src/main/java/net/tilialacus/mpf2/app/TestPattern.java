@@ -3,7 +3,7 @@ package net.tilialacus.mpf2.app;
 import net.tilialacus.mpf2.core.Bus;
 import net.tilialacus.mpf2.core.HiRes;
 
-/** A border and diagonal, shown until there is a CPU to run the ROM. */
+/** A border and diagonal, shown when there is no ROM to boot. */
 final class TestPattern {
 
     private TestPattern() {
