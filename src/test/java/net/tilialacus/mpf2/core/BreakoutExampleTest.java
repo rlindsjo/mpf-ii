@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -56,18 +57,36 @@ class BreakoutExampleTest {
         }
     }
 
+    /** Whether a cell in the lowest brick row is solid, which text never is. */
     private boolean brick(int column) {
         HiRes.decode(machine.bus(), pixels);
-        return pixels[(6 * 8 + 4) * HiRes.WIDTH + column * 7 + 3];
+        for (int y = 6 * 8; y < 7 * 8; y++) {
+            for (int x = column * 7; x < (column + 1) * 7; x++) {
+                if (!pixels[y * HiRes.WIDTH + x]) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean wallComplete() {
+        return IntStream.rangeClosed(2, 37).allMatch(this::brick);
+    }
+
+    /** Setting up takes the program a few seconds. */
+    private void waitForTheWall() {
+        for (int i = 0; i < 600 && !wallComplete(); i++) {
+            run(0.05);
+        }
+        assertTrue(wallComplete(), "the wall was never drawn");
+        run(0.1); // the paddle is drawn next
     }
 
     @Test
     void aDiagonalBallTakesTheBrickStraightAheadFirst() throws IOException {
         start();
-        // Wait for the wall to be drawn, then for its first gap.
-        for (int i = 0; i < 400 && !(brick(2) && brick(37)); i++) {
-            run(0.05);
-        }
+        waitForTheWall();
         for (int i = 0; i < 400 && brick(29) && brick(30); i++) {
             run(0.05);
         }
@@ -79,7 +98,7 @@ class BreakoutExampleTest {
     @Test
     void thePaddleFollowsTheKeysAndBricksBreak() throws IOException {
         start();
-        run(8);
+        waitForTheWall();
         int bricks = lit(2, 6);
         int start = paddle();
 
