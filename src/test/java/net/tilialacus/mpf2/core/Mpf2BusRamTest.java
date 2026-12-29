@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 class Mpf2BusRamTest {
 
-    private final Mpf2Bus bus = new Mpf2Bus();
+    private final Mpf2Bus bus = new Mpf2Bus(TestRoms.patterned());
 
     @Test
     void readsBackWrittenRamAcrossTheWholeRange() {
