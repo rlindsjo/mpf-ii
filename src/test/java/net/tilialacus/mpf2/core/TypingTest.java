@@ -76,6 +76,16 @@ class TypingTest {
     }
 
     @Test
+    void shiftAndCtrlTypeAWholeKeyword() {
+        boot();
+
+        tap(Set.of(Key.SHIFT, Key.CONTROL, Key.SLASH)); // POKE
+        type("768,9\n");
+
+        assertEquals(9, machine.bus().read(768));
+    }
+
+    @Test
     void ctrlCStopsARunningProgram() {
         boot();
         type("10 GOTO 10\nRUN\n");

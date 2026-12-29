@@ -104,12 +104,11 @@ public final class Main {
 
     private static JMenu editMenu(JFrame window, Mpf2Machine machine) {
         JMenuItem paste = new JMenuItem("Paste");
-        // Command+V on a Mac. Elsewhere Ctrl+V belongs to the MPF-II, so add Shift.
-        int shortcut = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
-        if (shortcut == KeyEvent.CTRL_DOWN_MASK) {
-            shortcut |= KeyEvent.SHIFT_DOWN_MASK;
-        }
-        paste.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_V, shortcut));
+        // Command+V on a Mac. Ctrl+V and Ctrl+Shift+V belong to the MPF-II.
+        boolean mac = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() == KeyEvent.META_DOWN_MASK;
+        paste.setAccelerator(mac
+                ? KeyStroke.getKeyStroke(KeyEvent.VK_V, KeyEvent.META_DOWN_MASK)
+                : KeyStroke.getKeyStroke(KeyEvent.VK_INSERT, KeyEvent.SHIFT_DOWN_MASK));
         paste.addActionListener(event -> paste(window, machine));
         JMenu menu = new JMenu("Edit");
         menu.add(paste);
@@ -139,11 +138,10 @@ public final class Main {
             @Override
             public void keyPressed(KeyEvent event) {
                 // Command shortcuts belong to the host; AltGr also reports Ctrl.
-                boolean pasteShortcut = event.isControlDown() && event.isShiftDown()
-                        && event.getKeyCode() == KeyEvent.VK_V;
-                if (!event.isMetaDown() && !pasteShortcut) {
-                    input.keyPressed(event.getKeyCode(),
-                            event.isControlDown() && !event.isAltDown() && !event.isAltGraphDown());
+                if (!event.isMetaDown()) {
+                    input.keyPressed(event.getExtendedKeyCode(),
+                            event.isControlDown() && !event.isAltDown() && !event.isAltGraphDown(),
+                            event.isShiftDown());
                 }
             }
 
@@ -156,7 +154,7 @@ public final class Main {
 
             @Override
             public void keyReleased(KeyEvent event) {
-                input.keyReleased(event.getKeyCode());
+                input.keyReleased(event.getExtendedKeyCode());
             }
         });
         screen.addFocusListener(new FocusAdapter() {

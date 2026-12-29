@@ -28,11 +28,19 @@ Type as usual: the character your layout produces is what the MPF-II gets.
 | Arrows | Arrows |
 | Backspace | Left arrow |
 | Ctrl + letter | Ctrl + letter (Ctrl+C stops a program) |
+| Shift + Ctrl + key | The BASIC keyword on that key |
 | F12, or Machine > Reset | Reset |
+
+Keywords: 1 STOP, 2 CONT, 3 SAVE, 4 LOAD, 5 RUN, 6 LIST, 7 PRTON, 8 HC, 9 DEL,
+0 NEW, Q INVERSE, W RESTORE, E REM, R READ, T TO, Y STEP, U RETURN, I INPUT,
+O ON, P PRINT, A AT, S DIM, D DATA, F FOR, G GOTO, H HOME, J HPLOT, K HCOLOR,
+L HGR, Z DEF, X FN, C IF, V THEN, B GOSUB, N NEXT, M PLOT, comma COLOR,
+period GR, semicolon (ö) PEEK, slash (-) POKE, space TEXT, left HTAB,
+right HLIN, down VTAB, up VLIN. The keys in brackets are for Swedish layouts.
 
 ## Paste
 
-Edit > Paste (Cmd+V, or Ctrl+Shift+V) types the clipboard into the machine,
+Edit > Paste (Cmd+V on a Mac, otherwise Shift+Insert) types the clipboard into the machine,
 faster than real time. Characters the MPF-II lacks are left out and reported.
 Reset stops a paste.
 

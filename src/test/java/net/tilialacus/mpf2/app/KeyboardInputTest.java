@@ -34,7 +34,7 @@ class KeyboardInputTest {
 
     @Test
     void printableKeysFollowTheTypedCharacter() {
-        input.keyPressed(KeyEvent.VK_2, false);
+        input.keyPressed(KeyEvent.VK_2, false, false);
         input.keyTyped('"');
         input.keyReleased(KeyEvent.VK_2);
 
@@ -43,7 +43,7 @@ class KeyboardInputTest {
 
     @Test
     void backspaceIsTheLeftArrowAndIgnoresItsTypedCharacter() {
-        input.keyPressed(KeyEvent.VK_BACK_SPACE, false);
+        input.keyPressed(KeyEvent.VK_BACK_SPACE, false, false);
         input.keyTyped('\b');
 
         assertEquals(List.of("press 8 [LEFT]"), log);
@@ -51,7 +51,7 @@ class KeyboardInputTest {
 
     @Test
     void ctrlLettersUseTheControlKey() {
-        input.keyPressed(KeyEvent.VK_C, true);
+        input.keyPressed(KeyEvent.VK_C, true, false);
         input.keyTyped('\u0003');
 
         assertEquals(List.of("press 67 [C, CONTROL]"), log);
@@ -59,13 +59,24 @@ class KeyboardInputTest {
 
     @Test
     void aCharacterWithNoKeyHeldIsTappedAtOnce() {
-        input.keyPressed(KeyEvent.VK_SPACE, false);
+        input.keyPressed(KeyEvent.VK_SPACE, false, false);
         input.keyReleased(KeyEvent.VK_SPACE);
         log.clear();
 
         input.keyTyped('^');
 
         assertEquals(List.of("press 0 [SHIFT, K]", "release 0"), log);
+    }
+
+    @Test
+    void ctrlAndShiftTypeTheKeyword() {
+        input.keyPressed(KeyEvent.VK_G, true, true);
+        input.keyPressed(KeyEvent.VK_1, true, true);
+        input.keyPressed(KeyEvent.VK_MINUS, true, true);
+        input.keyPressed(KeyEvent.VK_UP, true, true);
+
+        assertEquals(List.of("press 71 [SHIFT, G, CONTROL]", "press 49 [SHIFT, DIGIT_1, CONTROL]",
+                "press 45 [SHIFT, SLASH, CONTROL]", "press 38 [SHIFT, UP, CONTROL]"), log);
     }
 
     @Test
