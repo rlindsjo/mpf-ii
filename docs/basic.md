@@ -820,6 +820,8 @@ RUN
 `CHR$(242)` makes the next character, and only that one, come from the graphic
 set. Without it, code 222 prints `^`.
 
+![The graphic characters, codes 193 to 242](graphic-characters.png)
+
 | Codes | Shapes |
 | --- | --- |
 | 193-199 | bars growing upwards, to a full block at 199 |
