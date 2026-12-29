@@ -55,7 +55,19 @@ step:   JSR wait
         JSR locate
         LDA dir
         STA (cell),Y
-        LDA #2          ; and looks like the body
+        LDX last        ; joined to the cells before and after it
+        CMP #UP
+        BEQ top
+        CPX #DOWN
+        BNE under
+top:    INC joins       ; bit 0
+under:  CMP #DOWN
+        BEQ bottom
+        CPX #UP
+        BNE body
+bottom: INC joins
+        INC joins       ; bit 1
+body:   LDA #2          ; and looks like the body
         JSR draw
 
         LDA grow        ; the tail moves unless the worm is growing
@@ -126,7 +138,17 @@ eat1:   JSR fruit
 ; the worm's head moves into the cell at x, y
 enter:  LDA dir
         STA (cell),Y
+        STA last
+        CMP #DOWN       ; join the head to where it came from
+        BNE enter1
         LDA #1
+        STA joins
+enter1: LDA dir
+        CMP #UP
+        BNE enter2
+        LDA #2
+        STA joins
+enter2: LDA #1
         JMP draw
 
 over:   LDA #1
@@ -177,6 +199,8 @@ clear1: STA (ptr),Y
 
         STA want
         STA dead
+        STA last
+        STA joins
         STA score
         STA score+1
         LDA #GROWTH
@@ -367,7 +391,8 @@ adv2:   CMP #DOWN
 adv3:   DEC x
         RTS
 
-; draws shape A in the cell at x, y
+; draws shape A in the cell at x, y. A shape leaves the top and bottom line of
+; its cell blank; "joins" asks for either to be filled, to meet a neighbour.
 draw:   ASL             ; 16 bytes a shape: 8 for even columns, 8 for odd
         ASL
         ASL
@@ -399,8 +424,23 @@ draw:   ASL             ; 16 bytes a shape: 8 for even columns, 8 for odd
 draw1:  LDA #8
         STA lines
         LDY x
-draw2:  LDA shapes,X
-        STA (ptr),Y
+draw2:  LDA lines
+        CMP #8          ; the top line
+        BNE draw3
+        LDA joins
+        AND #1
+        BEQ plain
+        LDA shapes+1,X
+        JMP put
+draw3:  CMP #1          ; the bottom line
+        BNE plain
+        LDA joins
+        AND #2
+        BEQ plain
+        LDA shapes-1,X
+        JMP put
+plain:  LDA shapes,X
+put:    STA (ptr),Y
         INX
         LDA ptr+1       ; the next line is $400 on
         CLC
@@ -408,6 +448,8 @@ draw2:  LDA shapes,X
         STA ptr+1
         DEC lines
         BNE draw2
+        LDA #0
+        STA joins
         RTS
 
 ; --- text -------------------------------------------------------------------
@@ -536,6 +578,8 @@ seed:   .byte $5A, $C3
 want:   .res 1
 dir:    .res 1
 dead:   .res 1
+last:   .res 1          ; the direction of the step before
+joins:  .res 1
 grow:   .res 1
 delay:  .res 1
 count:  .res 1

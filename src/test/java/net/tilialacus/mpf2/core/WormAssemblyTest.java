@@ -101,6 +101,29 @@ class WormAssemblyTest {
         assertEquals(11, game.peek("heady"));
     }
 
+    /** Whether a screen line of a cell has any dot. */
+    private boolean lit(int x, int line) {
+        return game.machine.bus().read(HiRes.rowAddress(0x2000, line) + x) != 0;
+    }
+
+    @Test
+    void theBodyIsUnbrokenUpAndDownAlsoAfterATurn() throws IOException {
+        start();
+        begin(Key.W);
+        removeFruit();
+        step();
+        step();
+        game.hold(Key.D);
+        step();
+
+        // The worm goes up column 20 from row 12 to row 10, then right.
+        assertEquals(21, game.peek("headx"));
+        for (int line = 10 * 8 + 1; line < 12 * 8 + 7; line++) {
+            assertTrue(lit(20, line), "gap at line " + line);
+        }
+        assertTrue(!lit(20, 10 * 8), "joined upwards where it turned");
+    }
+
     @Test
     void startsFourLongAndGrowsOnFruit() throws IOException {
         start();
