@@ -20,9 +20,15 @@ in `src/test/resources`. Without it that test is skipped.
 
 The BASIC commands are described in [docs/basic.md](docs/basic.md).
 
-Two versions of a small game are in `examples`, both played with A and D:
-`breakout.bas` (paste it and type `RUN`) and the much faster machine code
-`breakout.asm` (see Making tapes).
+A small game is in `examples` three times over, played with A and D, to compare:
+
+| File | What it is | Steps a second |
+| --- | --- | --- |
+| `breakout.bas` | BASIC; paste it and type `RUN` | about 11 |
+| `breakout_text.asm` | The same game in machine code, using the ROM's text routines | 21, or 170 without its delay |
+| `breakout.asm` | Machine code drawing its own graphics, moving by pixels | 43 |
+
+The `.asm` files go on a tape; see Making tapes.
 
 ## Keyboard
 
