@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DynamicTest;
@@ -45,12 +46,14 @@ class BasicReferenceTest {
                 .map(r -> new String[] {r.group(1), r.group(2), r.group(3)})
                 .toList();
         assertTrue(found.size() > 50, "examples found: " + found.size());
-        return found.stream().map(e -> DynamicTest.dynamicTest(e[0], () -> check(e[1], e[2])));
+        // Each on a tape of its own: RECALL reads whatever comes first.
+        return IntStream.range(0, found.size()).mapToObj(i -> DynamicTest.dynamicTest(found.get(i)[0],
+                () -> check(directory.resolve(i + ".tape"), found.get(i)[1], found.get(i)[2])));
     }
 
-    private void check(String program, String expected) {
+    private void check(Path tape, String program, String expected) {
         BasicConsole console = new BasicConsole(rom());
-        console.machine.insertTape(new FileTape(directory.resolve("reference.tape")));
+        console.machine.insertTape(new FileTape(tape));
 
         String printed = console.paste(program);
 
@@ -77,6 +80,24 @@ class BasicReferenceTest {
 
         console.paste("MA");
         assertTrue(!console.machine.bus().switches().pageTwo());
+    }
+
+    @Test
+    void shloadLoadsAShapeTableFromTheTapeToBelowHimem() {
+        FileTape tape = new FileTape(directory.resolve("shapes.tape"));
+        tape.write(new byte[] {6, 0});                       // the table's length, less one
+        tape.write(new byte[] {1, 0, 4, 0, 0x2D, 0x2D, 0});  // one shape, a short line
+        BasicConsole console = new BasicConsole(rom());
+        console.machine.insertTape(tape);
+
+        String printed = console.paste("""
+                10 SHLOAD
+                20 HGR:HCOLOR=3:SCALE=1:ROT=0:DRAW 1 AT 0,0
+                30 PRINT PEEK(8192)
+                40 PRINT PEEK(232)+256*PEEK(233)-PEEK(115)-256*PEEK(116)
+                RUN""");
+
+        assertTrue(printed.contains("\n15\n0\n"), printed);
     }
 
     @Test

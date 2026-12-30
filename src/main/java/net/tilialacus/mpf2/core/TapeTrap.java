@@ -18,6 +18,11 @@ final class TapeTrap {
 
     static final int WRITE_ENTRY = 0xFECD;
     static final int READ_ENTRY = 0xFEFD;
+    /**
+     * Where {@code SHLOAD} reads the shape table that follows its length: it waits
+     * for the signal itself and then enters the read routine part way in.
+     */
+    static final int SHAPE_READ = 0xEB34;
     /** Where the ROM prints ERR for a bad read, and then returns. */
     static final int READ_ERROR = 0xFF2D;
 
@@ -72,7 +77,7 @@ final class TapeTrap {
     void intercept(Tape tape) {
         switch (cpu.pc()) {
             case WRITE_ENTRY -> write(tape);
-            case READ_ENTRY -> tape.read().ifPresent(this::load);
+            case READ_ENTRY, SHAPE_READ -> tape.read().ifPresent(this::load);
             case RECORD_LEADER -> {
                 outgoing.reset();
                 cpu.setPc(RECORD_START);

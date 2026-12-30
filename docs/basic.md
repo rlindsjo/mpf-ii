@@ -7,8 +7,7 @@ block after an example is what it prints after `RUN`.
 
 `BasicReferenceTest` pastes every example into the ROM and compares what it
 prints. The descriptions also draw on the manual and on general Applesoft
-knowledge, so details that no example shows have not been tried. Entries marked
-**not verified** have not been tried at all.
+knowledge, so details that no example shows have not been tried.
 
 ## Program
 
@@ -656,7 +655,12 @@ RUN
 
 `SHLOAD`
 
-Loads a shape table from tape. **Not verified**: it has not been tried with the digital tape.
+Loads a shape table from tape to just below `HIMEM:`, moves `HIMEM:` down to it and points 232 and 233 at it. On the tape are two blocks in the Apple II format: a length, low byte first, then the table. The length is one less than the number of bytes, the last address minus the first. The monitor writes them; for a table at `$310-$316`:
+
+    CALL -159
+    300:06 00
+    300.301WA
+    310.316WA
 
 ## Low resolution graphics
 
@@ -1000,7 +1004,23 @@ RUN
 
 `STORE array    RECALL array`
 
-Saves and loads a numeric array. **Not verified** on the MPF-II.
+Saves and loads a numeric array, without a name: `RECALL` reads whatever comes next on the tape. `DIM` the array first.
+
+```basic
+10 DIM A(3):FOR I=0 TO 3:A(I)=I*11:NEXT
+20 STORE A
+30 FOR I=0 TO 3:A(I)=0:NEXT
+40 RECALL A
+50 FOR I=0 TO 3:PRINT A(I):NEXT
+RUN
+```
+
+```text
+0
+11
+22
+33
+```
 
 ## MPF-II additions
 
