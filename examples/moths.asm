@@ -41,7 +41,8 @@ SHAPES  = 7
 LANTERN = 6             ; the lantern's shape number
 LINES   = 8
 SIZE    = LINES*3       ; bytes of a shifted shape
-BOMBS   = 3
+BOMBS   = 2             ; specks of dust in the air at once
+SHAKE   = 6             ; in 256: the chance of a new one in a picture
 DELAY   = 10            ; raise to slow the game down
 
 ptr     = $06           ; screen address
@@ -861,7 +862,7 @@ du3:    LDX bomb
         BPL du1
 
         JSR random
-        CMP #12         ; about one picture in twenty
+        CMP #SHAKE      ; about one picture in forty
         BCS du9
         LDX #BOMBS-1
 du5:    LDA bombon,X

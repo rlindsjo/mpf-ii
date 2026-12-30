@@ -40,7 +40,7 @@ class MothRaidTest {
     }
 
     private void noDust() {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 2; i++) {
             game.machine.bus().write(game.address("bombon") + i, 0);
         }
     }
@@ -57,7 +57,7 @@ class MothRaidTest {
         }
 
         assertTrue(game.peek("formx") != from || game.peek("formy") > 16);
-        // Room for the wings to differ and for three specks of dust.
+        // Room for the wings to differ and for two specks of dust.
         assertEquals(swarm, lit(8, 150), 120, "the same moths and no more");
     }
 
