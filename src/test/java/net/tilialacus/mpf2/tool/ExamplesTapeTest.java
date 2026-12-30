@@ -30,14 +30,14 @@ class ExamplesTapeTest {
 
     @Test
     void holdsBasicAndAssemblyExamplesWithoutCc65() throws IOException {
-        assertEquals(List.of("BREAK", "BRKTXT", "BRKOUT", "WORM"), names(folder));
+        assertEquals(List.of("BREAK", "BRKTXT", "BRKOUT", "WORM", "MOTHS"), names(folder));
     }
 
     @Test
     void holdsTheCExamplesOnceTheyAreBuilt() throws IOException {
         assumeTrue(Files.exists(ExamplesTape.COMPILED.resolve("worm.bin")), "cc65 is not available");
 
-        assertEquals(List.of("BREAK", "BRKTXT", "BRKOUT", "WORM", "HELLO", "CBRKT", "CBRKO", "CWORM"),
+        assertEquals(List.of("BREAK", "BRKTXT", "BRKOUT", "WORM", "MOTHS", "HELLO", "CBRKT", "CBRKO", "CWORM"),
                 names(ExamplesTape.COMPILED));
     }
 }

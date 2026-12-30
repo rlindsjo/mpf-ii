@@ -8,10 +8,14 @@ Small games for the MPF-II, all on the tape that `./gradlew tapes` builds.
 | [`breakout_text.asm`](breakout_text.asm) | `BRKTXT` | The same game in machine code, using the ROM's text routines | A, D or arrows |
 | [`breakout.asm`](breakout.asm) | `BRKOUT` | Breakout drawing its own pixels: a smaller, smoother ball | A, D or arrows |
 | [`worm.asm`](worm.asm) | `WORM` | A worm that grows on fruit and dies on the walls or itself | W, A, S, D or arrows |
+| [`moths.asm`](moths.asm) | `MOTHS` | Moth Raid: shoot down a swarm before it reaches your lantern | A, D or arrows, Space fires |
 
 The three Breakouts show what each way of programming the machine gives: BASIC
 is the slowest, and drawing the pixels yourself looks best. Space starts a new
 game in all of them when one is over. All have sound.
+
+Moth Raid moves one moth in each picture, as early arcade machines did: the
+swarm ripples along, and steps faster with every moth you burn.
 
 ## In C
 
