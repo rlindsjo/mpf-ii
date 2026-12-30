@@ -249,4 +249,14 @@ constants, `+ - * /`, `<` and `>` for low and high bytes, and `.org`, `.byte`,
 
 ## ROM
 
-The system ROM is not included. See `src/main/resources/roms/README.md`.
+The system ROM is copyrighted and not included. It is part of the `mpf2` ROM
+set used by [MAME](https://www.mamedev.org/), so searching for `mpf2.zip` should
+turn it up. Take `mpf_ii.rom` from that archive, put it in
+`src/main/resources/roms/` and build again.
+
+[MAME's driver](https://github.com/mamedev/mame/blob/master/src/mame/apple/tk2000.cpp)
+gives these values to check it against:
+
+- Size: 16384 bytes
+- CRC32: `8780189f`
+- SHA-1: `92378b0db561632b58a9b36a85f8fb00796198bb`
