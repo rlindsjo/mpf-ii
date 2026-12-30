@@ -41,7 +41,7 @@ public final class Main {
     private static final String TITLE = "MPF-II";
     private static final int SCALE = 3;
     private static final int FRAME_MILLIS = 1000 / 60;
-    /** How much faster the machine runs while pasted text goes in. */
+    /** How much faster the machine runs while pasted text goes in or audio is read. */
     private static final int PASTE_SPEED = 10;
 
     private Main() {
@@ -88,7 +88,8 @@ public final class Main {
                 // Asked for even when paused, so that no time is owed afterwards.
                 long cycles = pacer.cyclesUntil(System.nanoTime());
                 if (!pause.isSelected()) {
-                    machine.run(machine.typist().pasting() ? cycles * PASTE_SPEED : cycles);
+                    boolean hurry = machine.typist().pasting() || machine.playingRecording();
+                    machine.run(hurry ? cycles * PASTE_SPEED : cycles);
                 }
             } catch (IllegalStateException | UncheckedIOException e) {
                 // An undocumented opcode or a bad tape file: freeze and say why.

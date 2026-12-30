@@ -21,6 +21,8 @@ public final class Mpf2Machine {
     private final Beam beam;
     private final boolean trapsTape;
     private Tape tape;
+    /** A recording in place of a tape, or null. */
+    private TapeDeck deck;
     /** Cycles run beyond what was asked for, owed back on the next call. */
     private long overrun;
 
@@ -75,18 +77,46 @@ public final class Mpf2Machine {
      * any other, or no tape, the ROM's own routines run.
      */
     public void insertTape(Tape inserted) {
+        ejectTape();
         tapeTrap.reset();
         tape = inserted;
     }
 
     public void ejectTape() {
         tape = null;
+        deck = null;
+        bus.setTapeInput(() -> false);
+    }
+
+    /**
+     * Puts in a sound recording of a tape, for the ROM to decode itself. It can
+     * be read, not written to.
+     */
+    public void insertRecording(TapeRecording recording) {
+        ejectTape();
+        TapeDeck inserted = new TapeDeck(recording);
+        deck = inserted;
+        bus.setTapeInput(inserted::signal);
+    }
+
+    public void rewindRecording() {
+        if (deck != null) {
+            deck.rewind();
+        }
+    }
+
+    /** Whether the machine is reading a recording just now. */
+    public boolean playingRecording() {
+        return deck != null && deck.playing();
     }
 
     /** The Reset key: clears the soft switches and restarts from the reset vector. */
     public void reset() {
         typist.clear();
         tapeTrap.reset();
+        if (deck != null) {
+            deck.stop();
+        }
         bus.switches().reset();
         cpu.reset();
         overrun = 0;
@@ -110,12 +140,18 @@ public final class Mpf2Machine {
                 tapeTrap.intercept(tape);
             }
             int at = cpu.pc();
-            // The printer's busy line shares an address with the keys.
-            bus.keyboard().setCounting(at < PRINTER_START || at >= PRINTER_END);
+            if (deck != null && !bus.switches().ramBank()) {
+                deck.watch(cpu);
+            }
+            // The printer's busy line and the tape input share an address with the keys.
+            bus.keyboard().setCounting((at < PRINTER_START || at >= PRINTER_END) && !playingRecording());
             int scans = bus.keyboard().scans();
             int step = cpu.step();
             if (scans != bus.keyboard().scans() && (at < SCAN_START || at >= SCAN_END)) {
                 typist.polledByProgram();
+            }
+            if (deck != null) {
+                deck.advance(cpu, step);
             }
             typist.tick(step);
             beam.advance(step);

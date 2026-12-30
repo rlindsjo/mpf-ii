@@ -2,8 +2,10 @@ package net.tilialacus.mpf2.app;
 
 import java.awt.Component;
 import java.io.File;
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.Locale;
 
 import javax.swing.JFileChooser;
 import javax.swing.JList;
@@ -18,6 +20,7 @@ import net.tilialacus.mpf2.core.Mpf2Machine;
 import net.tilialacus.mpf2.core.TapeContents;
 import net.tilialacus.mpf2.core.TapeContents.Entry;
 import net.tilialacus.mpf2.core.TapeContents.Place;
+import net.tilialacus.mpf2.core.TapeRecording;
 
 /** Choosing the file that SAVE and LOAD use. */
 final class TapeMenu extends JMenu {
@@ -50,7 +53,13 @@ final class TapeMenu extends JMenu {
                 insert(chooser.getSelectedFile());
             }
         });
-        rewind.addActionListener(event -> inserted.rewind());
+        rewind.addActionListener(event -> {
+            if (inserted != null) {
+                inserted.rewind();
+            } else {
+                machine.rewindRecording();
+            }
+        });
         eject.addActionListener(event -> {
             machine.ejectTape();
             inserted = null;
@@ -67,11 +76,25 @@ final class TapeMenu extends JMenu {
 
     /** Puts the tape in the recorder, rewound. */
     void insert(File file) {
+        if (file.getName().toLowerCase(Locale.ROOT).endsWith(".wav")) {
+            TapeRecording recording;
+            try {
+                recording = TapeRecording.read(file.toPath());
+            } catch (IOException e) {
+                JOptionPane.showMessageDialog(getParent(), e.getMessage(), "Insert tape", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            inserted = null;
+            machine.insertRecording(recording);
+        } else {
+            inserted = new FileTape(file.toPath());
+            machine.insertTape(inserted);
+        }
         last = file;
-        inserted = new FileTape(file.toPath());
-        machine.insertTape(inserted);
         setText("Tape: " + file.getName());
         enableTapeItems(true);
+        // A recording has no list of what is on it.
+        contents.setEnabled(inserted != null);
     }
 
     private void enableTapeItems(boolean enabled) {

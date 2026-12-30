@@ -1,6 +1,7 @@
 package net.tilialacus.mpf2.core;
 
 import java.util.Arrays;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
@@ -28,6 +29,9 @@ public final class Mpf2Bus implements Bus {
     /** What a read of an address nothing drives returns. */
     private IntSupplier floating = () -> 0;
 
+    /** The tape input, bit 7 of $C010. */
+    private BooleanSupplier tapeInput = () -> false;
+
     public Mpf2Bus(SystemRom rom) {
         this.rom = rom;
     }
@@ -49,6 +53,10 @@ public final class Mpf2Bus implements Bus {
 
     void setPrinter(IntConsumer sink) {
         printer = sink;
+    }
+
+    void setTapeInput(BooleanSupplier source) {
+        tapeInput = source;
     }
 
     void setFloating(IntSupplier source) {
@@ -81,7 +89,7 @@ public final class Mpf2Bus implements Bus {
 
     private int readIo(int address) {
         if (address == KEYBOARD_COLUMNS) {
-            return keyboard.scan(keyboardRows, switches.ctrlReadEnabled());
+            return keyboard.scan(keyboardRows, switches.ctrlReadEnabled()) | (tapeInput.getAsBoolean() ? 0x80 : 0);
         }
         // The speaker, the switches and the unused upper half leave the data
         // lines to the video circuit, as MAME has it.

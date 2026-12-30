@@ -172,6 +172,23 @@ The file is `MPFT`, a version byte, then records of type, 2 byte length (low
 first) and payload. `D` records are tape blocks. `N` records are free-form names
 for tools to add; the emulator skips them.
 
+## Audio tapes
+
+Insert a `.wav` recording of a cassette in the Apple II format and the ROM
+decodes the sound itself, as from a real recorder:
+
+    ./gradlew run --args="tapes/game.wav"
+
+Type `LOAD A` for a BASIC program, or in the monitor `2000.3FFFRA` for bytes,
+giving the range they were saved from. There is nothing to press: the recording
+moves while the ROM is reading, and Tape > Rewind starts it over. The emulator
+runs faster meanwhile. A recording cannot be written to, and has no list of
+contents.
+
+The two BASICs number their keywords alike, so Applesoft programs load. What
+relies on Apple II hardware, such as its text screen or keyboard, will not work,
+and neither will Integer BASIC.
+
 ## Making tapes
 
 `mktape` appends one program to a tape, creating the file if needed:
