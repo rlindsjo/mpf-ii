@@ -13,6 +13,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.File;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.Optional;
 
 import javax.swing.ButtonGroup;
@@ -31,6 +32,7 @@ import net.tilialacus.mpf2.core.ClockPacer;
 import net.tilialacus.mpf2.core.Mpf2Bus;
 import net.tilialacus.mpf2.core.Mpf2Machine;
 import net.tilialacus.mpf2.core.PastedText;
+import net.tilialacus.mpf2.core.PrinterPaper;
 import net.tilialacus.mpf2.core.SystemRom;
 import net.tilialacus.mpf2.core.TvStandard;
 
@@ -55,7 +57,7 @@ public final class Main {
         File tape = args.length == 1 ? new File(args[0]).getAbsoluteFile() : null;
         SwingUtilities.invokeLater(() -> {
             if (rom.isPresent()) {
-                run(new Mpf2Machine(rom.get()), tape);
+                run(rom.get(), tape);
             } else {
                 showTestPattern();
             }
@@ -63,7 +65,11 @@ public final class Main {
     }
 
     /** Everything, emulation included, runs on the Swing thread: a frame takes little time. */
-    private static void run(Mpf2Machine machine, File tape) {
+    private static void run(SystemRom rom, File tape) {
+        Mpf2Machine machine = new Mpf2Machine(rom);
+        PrinterPaper paper = new PrinterPaper(rom);
+        machine.connectPrinter(paper::accept);
+        PrinterFiles printer = new PrinterFiles(paper, Path.of(""));
         FrameRenderer renderer = new FrameRenderer();
         renderer.setPersistence(true);
         renderer.setColourStyle(ColourStyle.SMOOTH);
@@ -73,6 +79,9 @@ public final class Main {
         ClockPacer pacer = new ClockPacer(System.nanoTime());
         JCheckBoxMenuItem pause = pauseItem();
         pause.addActionListener(event -> window.setTitle(pause.isSelected() ? TITLE + " - paused" : TITLE));
+        // Once a second is often enough, and a print out is then mostly complete.
+        Timer printing = new Timer(1000, event -> save(printer));
+        printing.start();
         Timer refresh = new Timer(FRAME_MILLIS, null);
         refresh.addActionListener(event -> {
             try {
@@ -98,10 +107,12 @@ public final class Main {
         };
         Runnable reset = () -> {
             machine.reset();
+            paper.abandonLine();
             resume.run();
         };
         Runnable powerCycle = () -> {
             machine.powerCycle();
+            paper.abandonLine();
             resume.run();
         };
         JMenuBar menus = menu(reset, powerCycle, renderer, machine);
@@ -119,8 +130,18 @@ public final class Main {
             @Override
             public void windowClosed(WindowEvent event) {
                 refresh.stop();
+                printing.stop();
+                save(printer);
             }
         });
+    }
+
+    private static void save(PrinterFiles printer) {
+        try {
+            printer.save();
+        } catch (IOException e) {
+            System.err.println("mpf-ii: cannot write the printer's files: " + e);
+        }
     }
 
     private static JMenuBar menu(Runnable reset, Runnable powerCycle, FrameRenderer renderer, Mpf2Machine machine) {

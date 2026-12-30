@@ -14,3 +14,7 @@ mpf2.zip
 # Tapes hold your own saved programs. ./gradlew tapes writes into tapes/.
 *.tape
 tapes/
+
+# What the emulated printer has printed.
+printer.txt
+printer.png

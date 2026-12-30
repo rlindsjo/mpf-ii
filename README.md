@@ -71,6 +71,14 @@ Power Cycle is the power switch: memory is emptied and the ROM starts from
 scratch. Use it when a program has left things so that Reset does not help. The
 tape stays in.
 
+## Printer
+
+What the machine prints (`PRTON`, `HC` or Ctrl+P) is added to `printer.txt` and
+`printer.png` in the folder the emulator is started from. The picture is the
+paper as printed, as the ROM sends only dots. The text is read back from those
+dots; graphics and graphic characters show as `?` there. Delete the files to
+start on fresh paper.
+
 ## Following the beam
 
 Machine > Floating Bus makes a read of the speaker or a display switch return the

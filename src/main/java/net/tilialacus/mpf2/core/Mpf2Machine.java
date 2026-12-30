@@ -1,5 +1,7 @@
 package net.tilialacus.mpf2.core;
 
+import java.util.function.IntConsumer;
+
 /** The CPU wired to the MPF-II bus. */
 public final class Mpf2Machine {
 
@@ -8,6 +10,9 @@ public final class Mpf2Machine {
     /** The ROM's keyboard scan, from its first instruction to just past its last. */
     private static final int SCAN_START = 0xF043;
     private static final int SCAN_END = 0xF0B6;
+    /** The ROM's printer driver, which reads $C010 to see whether the printer is busy. */
+    private static final int PRINTER_START = 0xC200;
+    private static final int PRINTER_END = 0xC2D0;
 
     private final Mpf2Bus bus;
     private final Cpu6502 cpu;
@@ -55,6 +60,11 @@ public final class Mpf2Machine {
         bus.setFloating(on ? beam::fetching : () -> 0);
     }
 
+    /** Puts a printer on the port, to be given each byte sent to it. */
+    public void connectPrinter(IntConsumer printer) {
+        bus.setPrinter(printer);
+    }
+
     /** PAL until told otherwise. The processor runs at the same speed with either. */
     public void setTvStandard(TvStandard standard) {
         beam.setStandard(standard);
@@ -100,6 +110,8 @@ public final class Mpf2Machine {
                 tapeTrap.intercept(tape);
             }
             int at = cpu.pc();
+            // The printer's busy line shares an address with the keys.
+            bus.keyboard().setCounting(at < PRINTER_START || at >= PRINTER_END);
             int scans = bus.keyboard().scans();
             int step = cpu.step();
             if (scans != bus.keyboard().scans() && (at < SCAN_START || at >= SCAN_END)) {

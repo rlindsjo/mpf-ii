@@ -1,6 +1,7 @@
 package net.tilialacus.mpf2.core;
 
 import java.util.Arrays;
+import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 /**
@@ -20,7 +21,10 @@ public final class Mpf2Bus implements Bus {
     private final SystemRom rom;
     private final SoftSwitches switches = new SoftSwitches();
     private final KeyboardMatrix keyboard = new KeyboardMatrix();
+    /** The byte last written to $C000: the keyboard rows, and the printer's data. */
     private int keyboardRows;
+    /** Where the printer's bytes go; nowhere without a printer. */
+    private IntConsumer printer = value -> { };
     /** What a read of an address nothing drives returns. */
     private IntSupplier floating = () -> 0;
 
@@ -41,6 +45,10 @@ public final class Mpf2Bus implements Bus {
 
     public KeyboardMatrix keyboard() {
         return keyboard;
+    }
+
+    void setPrinter(IntConsumer sink) {
+        printer = sink;
     }
 
     void setFloating(IntSupplier source) {
@@ -80,17 +88,26 @@ public final class Mpf2Bus implements Bus {
         int value = address == SPEAKER || isSoftSwitch(address) || address >= UNUSED_START
                 ? floating.getAsInt() : 0;
         if (isSoftSwitch(address)) {
-            switches.access(address);
+            touch(address);
         }
         return value;
     }
 
     private void writeIo(int address, int value) {
         if (isSoftSwitch(address)) {
-            switches.access(address);
+            touch(address);
         }
         if (address == KEYBOARD_ROWS) {
             keyboardRows = value;
+        }
+    }
+
+    /** The printer takes its byte as the strobe goes from high to low. */
+    private void touch(int address) {
+        boolean high = switches.printerStrobe();
+        switches.access(address);
+        if (high && !switches.printerStrobe()) {
+            printer.accept(keyboardRows);
         }
     }
 

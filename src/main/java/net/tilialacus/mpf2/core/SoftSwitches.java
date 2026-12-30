@@ -9,6 +9,7 @@ public final class SoftSwitches {
 
     private static final int MONOCHROME = 0; // $C050/$C051
     private static final int PAGE_TWO = 2;   // $C054/$C055
+    private static final int PRINTER_STROBE = 4; // $C058/$C059
     private static final int RAM_BANK = 5;   // $C05A/$C05B
     private static final int CTRL_READ = 7;  // $C05E/$C05F
 
@@ -30,6 +31,11 @@ public final class SoftSwitches {
     /** True when the display shows the buffer at $A000 instead of $2000. */
     public boolean pageTwo() {
         return isSet(PAGE_TWO);
+    }
+
+    /** The printer's strobe line. */
+    public boolean printerStrobe() {
+        return isSet(PRINTER_STROBE);
     }
 
     /** True when $C100-$FFFF is RAM instead of ROM. */

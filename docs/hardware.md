@@ -98,6 +98,16 @@ Codes of the keys without a printed character: Return `$8D`, Left `$88`, Right
 `$95`, Down `$F1`, Up `$F0`. Ctrl-B switches typing to the graphic characters and
 back.
 
+## Printer
+
+Write a byte to `$C000`, then take the strobe low (`$C058`) and high again
+(`$C059`). Bit 6 of `$C010` is set while the printer is busy.
+
+The ROM prints only dots, both for `PRTON` and for `HC`: `$01` to start, then
+for each dot line `$05` and 40 bytes as in screen memory, without bit 7. This is
+read off what the ROM sends. Whether the printer also printed characters sent to
+it, we do not know; the emulator writes such bytes to `printer.txt`.
+
 ## Sound and tape
 
 The speaker and the tape output are single bits that a program flips; the rate of

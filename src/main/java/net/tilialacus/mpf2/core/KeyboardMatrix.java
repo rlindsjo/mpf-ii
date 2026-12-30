@@ -13,6 +13,7 @@ public final class KeyboardMatrix {
     private int keyReads;
     private int emptyReads;
     private int scans;
+    private boolean counting = true;
 
     public void press(Key key) {
         pressed.add(key);
@@ -41,6 +42,11 @@ public final class KeyboardMatrix {
         return scans;
     }
 
+    /** Off while $C010 is read for something other than the keys. */
+    void setCounting(boolean on) {
+        counting = on;
+    }
+
     void forgetReads() {
         keyReads = 0;
         emptyReads = 0;
@@ -53,7 +59,6 @@ public final class KeyboardMatrix {
     int scan(int rowMask, boolean includeCtrl) {
         int columns = 0;
         boolean typed = false;
-        scans++;
         for (Key key : pressed) {
             boolean selected = key.row == CTRL_ROW ? includeCtrl : (rowMask & (1 << key.row)) != 0;
             if (selected) {
@@ -61,6 +66,10 @@ public final class KeyboardMatrix {
                 typed |= key != Key.SHIFT && key != Key.CONTROL;
             }
         }
+        if (!counting) {
+            return columns;
+        }
+        scans++;
         if (typed) {
             keyReads++;
         } else if (columns == 0 && (rowMask & 1) != 0) {

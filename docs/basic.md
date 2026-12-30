@@ -1046,7 +1046,7 @@ MA
 
 `HC`
 
-Hard copy: prints the screen on a printer. Also Ctrl+P. **No printer is emulated.** Shift+Ctrl+8.
+Hard copy: prints the screen on the printer. Also Ctrl+P. Shift+Ctrl+8.
 
 ```basic
 10 PRINT "ON SCREEN"
@@ -1063,7 +1063,7 @@ ON SCREEN
 
 `PRTON    PRTOFF`
 
-Starts and stops copying `PRINT` output to a printer. **No printer is emulated.** Shift+Ctrl+7 toggles.
+Starts and stops copying `PRINT` output to the printer, a row of the screen at a time, as dots. Shift+Ctrl+7 toggles.
 
 ```basic
 10 PRTON
