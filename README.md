@@ -1,6 +1,8 @@
 # mpf-ii
 
-A simulator for the Multitech Micro-Professor II, written in Java.
+A simulator for the Multitech
+[Micro-Professor II](https://en.wikipedia.org/wiki/Microprofessor_II), written
+in Java.
 
 This is a nostalgia project: the MPF-II was the first computer I had, one my dad
 bought when I was about ten. I wanted to use it again.
