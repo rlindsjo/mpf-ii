@@ -91,14 +91,21 @@ public final class Main {
         });
         refresh.start();
 
-        Runnable reset = () -> {
-            machine.reset();
+        Runnable resume = () -> {
             pause.setSelected(false);
             window.setTitle(TITLE);
             refresh.start();
         };
-        JMenuBar menus = menu(reset, renderer, machine);
-        menus.getMenu(0).add(pause, 1);
+        Runnable reset = () -> {
+            machine.reset();
+            resume.run();
+        };
+        Runnable powerCycle = () -> {
+            machine.powerCycle();
+            resume.run();
+        };
+        JMenuBar menus = menu(reset, powerCycle, renderer, machine);
+        menus.getMenu(0).add(pause, 2);
         menus.add(editMenu(window, machine));
         TapeMenu tapes = new TapeMenu(window, machine, reset);
         if (tape != null) {
@@ -116,10 +123,12 @@ public final class Main {
         });
     }
 
-    private static JMenuBar menu(Runnable reset, FrameRenderer renderer, Mpf2Machine machine) {
+    private static JMenuBar menu(Runnable reset, Runnable powerCycle, FrameRenderer renderer, Mpf2Machine machine) {
         JMenuItem item = new JMenuItem("Reset");
         item.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0));
         item.addActionListener(event -> reset.run());
+        JMenuItem power = new JMenuItem("Power Cycle");
+        power.addActionListener(event -> powerCycle.run());
         JCheckBoxMenuItem monochrome = new JCheckBoxMenuItem("Black and White Monitor");
         monochrome.addActionListener(event -> renderer.setMonochromeMonitor(monochrome.isSelected()));
         JCheckBoxMenuItem persistence = new JCheckBoxMenuItem("Phosphor Persistence", true);
@@ -128,6 +137,7 @@ public final class Main {
         floatingBus.addActionListener(event -> machine.setFloatingBus(floatingBus.isSelected()));
         JMenu menu = new JMenu("Machine");
         menu.add(item);
+        menu.add(power);
         menu.add(monochrome);
         menu.add(persistence);
         menu.add(floatingBus);

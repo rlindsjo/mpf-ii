@@ -61,6 +61,18 @@ class MakeTapeTest {
     }
 
     @Test
+    void aBinaryWithRunLoadsLikeAProgram() throws IOException {
+        assumeTrue(SystemRom.fromClasspath().isPresent(), "system ROM is not available");
+        Files.write(directory.resolve("code.bin"), new byte[] {0x60});
+
+        assertEquals(0, run(file("t.tape"), "code", file("code.bin"), "4000", "run"), messages.toString());
+
+        assertTrue(messages.toString().contains("LOADT \"CODE\""), messages.toString());
+        var entries = TapeContents.of(new FileTape(directory.resolve("t.tape")).blocks());
+        assertEquals("CODE", entries.get(0).name());
+    }
+
+    @Test
     void failuresLeaveNoTape() {
         assertEquals(1, run(file("t.tape"), "X", file("missing.bin"), "4000"));
         assertEquals(1, run(file("t.tape"), "X", file("missing.bin"), "zz"));

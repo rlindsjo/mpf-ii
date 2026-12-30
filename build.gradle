@@ -24,9 +24,108 @@ tasks.register('mktape', JavaExec) {
     workingDir = projectDir
 }
 
-// Rebuilds examples/games.tape after a change to an example.
-tasks.register('examplesTape', JavaExec) {
-    description = 'Writes the tape holding every example game.'
+// C programs are built with cc65, found through -Pcc65=<its bin folder>, the PATH
+// or the usual Homebrew folders. Without it, those tasks are skipped.
+def cc65Folders = providers.gradleProperty('cc65').map { [it] }.orElse(providers.environmentVariable('PATH')
+        .map { it.split(File.pathSeparator) as List }
+        .map { it + ['/opt/homebrew/bin', '/usr/local/bin'] }).get()
+def cc65Folder = cc65Folders.collect { new File(it, 'cl65') }.find { it.canExecute() }?.parentFile
+
+interface Commands {
+    @javax.inject.Inject
+    ExecOperations getExec()
+}
+def commands = objects.newInstance(Commands).exec
+
+def cc65 = { File workingFolder, String tool, Object... arguments ->
+    commands.exec {
+        workingDir = workingFolder
+        commandLine([new File(cc65Folder, tool).path] + arguments.collect { it.toString() })
+    }
+}
+
+def needsCc65 = { Task task ->
+    task.onlyIf('cc65 is installed') {
+        if (cc65Folder == null) {
+            task.logger.warn("Skipping ${task.name}: cc65 not found. Name its bin folder with -Pcc65=<folder>.")
+        }
+        cc65Folder != null
+    }
+}
+
+// build/cc65/mpf2.lib: the cc65 library of the bare 'none' target, with our startup and I/O.
+tasks.register('cc65Lib') {
+    description = 'Builds the cc65 library for the MPF-II.'
+    needsCc65(it)
+    def sources = layout.projectDirectory.dir('cc65')
+    def out = layout.buildDirectory.dir('cc65/lib')
+    def library = layout.buildDirectory.file('cc65/mpf2.lib')
+    inputs.dir(sources)
+    outputs.file(library)
+    doLast {
+        def objects = out.get().asFile
+        delete(objects, library)
+        objects.mkdirs()
+        def members = []
+        fileTree(sources.dir('src')).sort().each { source ->
+            def object = new File(objects, source.name.replaceFirst(/\.[cs]$/, '.o'))
+            if (source.name.endsWith('.s')) {
+                cc65(objects, 'ca65', '-t', 'none', '-o', object, source)
+            } else {
+                cc65(objects, 'cl65', '-t', 'none', '-c', '-Oirs', '-I', sources.dir('include').asFile,
+                        '-o', object, source)
+            }
+            members << object
+        }
+        def share = new ByteArrayOutputStream()
+        commands.exec {
+            commandLine(new File(cc65Folder, 'cl65').path, '--print-target-path')
+            standardOutput = share
+        }
+        def target = library.get().asFile
+        target.bytes = new File(share.toString().trim(), '../lib/none.lib').bytes
+        cc65(objects, 'ar65', (['a', target] + members) as Object[])
+    }
+}
+
+// The C examples, as binaries to load at $4000, with their symbols for the tests.
+tasks.register('cPrograms') {
+    description = 'Compiles the C examples.'
+    needsCc65(it)
+    dependsOn('cc65Lib')
+    def sources = layout.projectDirectory.dir('examples/c')
+    def support = layout.projectDirectory.dir('cc65')
+    def library = layout.buildDirectory.file('cc65/mpf2.lib')
+    def out = layout.buildDirectory.dir('cc65/examples')
+    inputs.dir(sources)
+    inputs.dir(support)
+    inputs.file(library).optional()
+    outputs.dir(out)
+    doLast {
+        def target = out.get().asFile
+        delete(target)
+        def programs = [hello: [], breakout_text: [], breakout: ['hires.c'], worm: ['hires.c']]
+        programs.each { name, extra ->
+            // cl65 leaves its object files beside the sources, so compile copies.
+            def work = new File(target, "obj/$name")
+            copy {
+                from(sources)
+                into(work)
+            }
+            cc65(work, 'cl65', (['-t', 'none', '-C', support.file('mpf2.cfg').asFile, '-Oirs', '-g',
+                    '-I', support.dir('include').asFile,
+                    '-o', new File(target, "${name}.bin"),
+                    '-m', new File(target, "${name}.map"),
+                    '-Ln', new File(target, "${name}.lbl"),
+                    "${name}.c"] + extra + [library.get().asFile]) as Object[])
+        }
+    }
+}
+
+// Every example on one tape: tapes/games.tape.
+tasks.register('tapes', JavaExec) {
+    description = 'Writes the tape holding every example.'
+    dependsOn('cPrograms')
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'net.tilialacus.mpf2.tool.ExamplesTape'
     workingDir = projectDir
@@ -40,6 +139,10 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // The tests of the C examples play them, where cc65 can build them.
+    dependsOn('cPrograms')
+    inputs.files(layout.buildDirectory.dir('cc65/examples')).optional()
+    inputs.files(fileTree('examples'))
 }
 
 // Runnable with java -jar; any local ROM is packaged as a resource.

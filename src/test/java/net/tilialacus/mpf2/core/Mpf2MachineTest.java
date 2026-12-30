@@ -7,6 +7,20 @@ import org.junit.jupiter.api.Test;
 
 class Mpf2MachineTest {
 
+    @Test
+    void powerCycleEmptiesRamAndTheSwitches() {
+        Mpf2Machine machine = new Mpf2Machine(new SystemRom(new byte[SystemRom.SIZE]));
+        machine.bus().write(0x0080, 0xAA);
+        machine.bus().write(0x4000, 0xBB);
+        machine.bus().write(0xC051, 0); // black and white
+
+        machine.powerCycle();
+
+        assertEquals(0, machine.bus().read(0x0080));
+        assertEquals(0, machine.bus().read(0x4000));
+        assertFalse(machine.bus().switches().monochrome());
+    }
+
     /** A ROM that counts in X forever: INX / JMP $D000, each pass 5 cycles. */
     private static Mpf2Machine counting() {
         byte[] image = new byte[SystemRom.SIZE];

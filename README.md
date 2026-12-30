@@ -11,6 +11,7 @@ Requires JDK 21 or newer.
 
     ./gradlew build
     ./gradlew run    # boots the ROM, or shows a test pattern without it
+    ./gradlew tapes  # puts every example on tapes/games.tape
 
 To also run Klaus Dormann's 6502 functional test, put
 [`6502_functional_test.bin`](https://github.com/Klaus2m5/6502_65C02_functional_tests)
@@ -50,6 +51,11 @@ on your first key, and Space starts over.
 
 Then `LOADT "WORM"` and `RUN`.
 
+## C
+
+Programs can be written in C with [cc65](https://cc65.github.io/); see
+[cc65/README.md](cc65/README.md). `examples/c` has the games in C too.
+
 ## Pause
 
 Machine > Pause, Command+P on a Mac and the Pause key elsewhere, stops the
@@ -57,6 +63,13 @@ machine. The menus still work, so the colour styles can be compared on a frozen
 picture.
 
 When a Breakout game ends, Space starts a new one.
+
+## Power cycle
+
+Machine > Reset is the machine's Reset key: it leaves memory as it was. Machine >
+Power Cycle is the power switch: memory is emptied and the ROM starts from
+scratch. Use it when a program has left things so that Reset does not help. The
+tape stays in.
 
 ## Following the beam
 
@@ -87,21 +100,23 @@ or Load. The emulator presses Reset and types the commands for you.
 
 ## The games tape
 
-`examples/games.tape` holds every example game:
+`./gradlew tapes` writes `tapes/games.tape` with every example:
 
-    ./gradlew run --args="examples/games.tape"
+    ./gradlew run --args="tapes/games.tape"
 
 Then `LOADT` one of these, and `RUN`:
 
-| Name | Game |
-| --- | --- |
-| `BREAK` | Breakout in BASIC |
-| `BRKTXT` | Breakout in machine code, with the ROM's text |
-| `BRKOUT` | Breakout in machine code, drawing its own pixels |
-| `WORM` | Worm |
+| Name | Game | In C |
+| --- | --- | --- |
+| `BREAK` | Breakout in BASIC | |
+| `BRKTXT` | Breakout in machine code, with the ROM's text | `CBRKT` |
+| `BRKOUT` | Breakout in machine code, drawing its own pixels | `CBRKO` |
+| `WORM` | Worm | `CWORM` |
 
-After changing an example, rebuild it with `./gradlew examplesTape`. `SAVE`
-writes to whichever tape is inserted, so use one of your own for that.
+`HELLO` is a first C program. The C ones are only there if cc65 is installed.
+`SAVE` writes to whichever tape is inserted, and `./gradlew tapes` starts
+`games.tape` over, so use one of your own for that. It can live in `tapes/` too,
+which git ignores.
 
 ## Keyboard
 
@@ -164,8 +179,12 @@ program which copies the code there and starts it, so it too loads with
 
     ./gradlew -q mktape --args="games.tape BRKOUT examples/breakout.asm"
 
-This takes code up to about 6 KB. A binary file is stored as it is, with a hex
-load address, for the monitor:
+This takes code up to about 6 KB. A binary file can be made to load the same
+way, started at its load address, by adding `run`:
+
+    ./gradlew -q mktape --args="games.tape HELLO hello.bin 4000 run"
+
+Without `run` it is stored as it is, with a hex load address, for the monitor:
 
     ./gradlew -q mktape --args="games.tape CODE code.bin 4000"
 

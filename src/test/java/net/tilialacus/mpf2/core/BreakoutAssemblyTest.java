@@ -12,15 +12,25 @@ import org.junit.jupiter.params.provider.EnumSource;
 /** Plays {@code examples/breakout.asm} on the ROM; skipped without it. */
 class BreakoutAssemblyTest {
 
+    /** The program under test. */
+    AssemblyGame load() throws IOException {
+        return AssemblyGame.load("examples/breakout.asm");
+    }
+
     private final boolean[] pixels = new boolean[HiRes.WIDTH * HiRes.HEIGHT];
     private AssemblyGame game;
 
     private void start() throws IOException {
-        game = AssemblyGame.load("examples/breakout.asm");
+        game = load();
         for (int i = 0; i < 1000 && game.peek("left") != 90; i++) {
             game.run(0.01);
         }
         game.run(1.5); // the "get ready" pause, when no keys are read
+    }
+
+    /** How many moves the test player gets to clear the wall, 50 a second. */
+    int patience() {
+        return 30_000;
     }
 
     /** The paddle's left edge and width as drawn. */
@@ -59,7 +69,7 @@ class BreakoutAssemblyTest {
     @Test
     void theWallCanBeCleared() throws IOException {
         start();
-        for (int i = 0; i < 30_000 && game.peek("left") > 0 && game.peek("lives") > 0; i++) {
+        for (int i = 0; i < patience() && game.peek("left") > 0 && game.peek("lives") > 0; i++) {
             game.run(0.02);
             int aim = game.peek("bx") - 17 + ((i / 400) % 5 - 2) * 5; // well inside the edges
             int target = Math.max(0, Math.min(217, aim));
@@ -69,7 +79,7 @@ class BreakoutAssemblyTest {
         game.hold(null);
 
         assertEquals(0, game.peek("left"), "bricks left, with lives " + game.peek("lives"));
-        assertEquals(0x09, game.machine.bus().read(game.address("score") + 1), "90 bricks make 900");
+        assertEquals(900, game.score(), "90 bricks make 900");
         assertTrue(game.peek("lives") > 0);
     }
 

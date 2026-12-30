@@ -23,6 +23,8 @@ public final class MakeTape {
             usage: mktape <tape> <name> <listing.bas>
                    mktape <tape> <name> <source.asm>
                    mktape <tape> <name> <file.bin> <hex load address>
+                   mktape <tape> <name> <file.bin> <hex address> run
+            With run, the binary loads with LOADT and RUN and starts at its address.
             The name is 1 to 6 letters or digits.""";
 
     private MakeTape() {
@@ -34,7 +36,7 @@ public final class MakeTape {
 
     /** Returns the exit code; the tape is only touched if the whole entry can be made. */
     static int run(String[] args, PrintStream out, PrintStream err) {
-        if (args.length < 3 || args.length > 4) {
+        if (args.length < 3 || args.length > 5 || args.length == 5 && !args[4].equals("run")) {
             err.println(USAGE);
             return 2;
         }
@@ -45,13 +47,16 @@ public final class MakeTape {
             List<byte[]> blocks;
             String howToRun = null;
             if (source.toString().toLowerCase(Locale.ROOT).endsWith(".asm")) {
-                if (args.length == 4) {
+                if (args.length > 3) {
                     err.println("mktape: an .asm file gives its own address with .org");
                     return 2;
                 }
                 Program program = Assembler.assemble(Files.readString(source, StandardCharsets.UTF_8));
                 blocks = TapeMaker.runnable(rom(), name, program.origin(), program.code());
-                howToRun = "Run it with:%n    LOADT \"%s\"%n    RUN".formatted(name.toUpperCase(Locale.ROOT));
+                howToRun = loadAndRun(name);
+            } else if (args.length == 5) {
+                blocks = TapeMaker.runnable(rom(), name, address(args[3]), Files.readAllBytes(source));
+                howToRun = loadAndRun(name);
             } else if (args.length == 4) {
                 int address = address(args[3]);
                 byte[] data = Files.readAllBytes(source);
@@ -74,6 +79,10 @@ public final class MakeTape {
             err.println("mktape: " + e.getMessage() + (e.getCause() == null ? "" : ": " + e.getCause()));
             return 1;
         }
+    }
+
+    private static String loadAndRun(String name) {
+        return "Run it with:%n    LOADT \"%s\"%n    RUN".formatted(name.toUpperCase(Locale.ROOT));
     }
 
     /** What to type to load and start a binary from the monitor. */

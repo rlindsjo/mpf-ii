@@ -82,6 +82,16 @@ public final class Mpf2Machine {
         overrun = 0;
     }
 
+    /**
+     * Switches off and on again: RAM is emptied and the ROM starts from scratch,
+     * which helps where a program has left memory that Reset cannot recover
+     * from. An inserted tape stays where it is.
+     */
+    public void powerCycle() {
+        bus.clear();
+        reset();
+    }
+
     /** Runs whole instructions for, on average, the given number of cycles. */
     public void run(long cycles) {
         long done = overrun;

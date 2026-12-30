@@ -1,5 +1,6 @@
 package net.tilialacus.mpf2.core;
 
+import java.util.Arrays;
 import java.util.function.IntSupplier;
 
 /**
@@ -25,6 +26,13 @@ public final class Mpf2Bus implements Bus {
 
     public Mpf2Bus(SystemRom rom) {
         this.rom = rom;
+    }
+
+    /** As after the power has been off: nothing left in RAM, switches and rows clear. */
+    void clear() {
+        Arrays.fill(ram, (byte) 0);
+        switches.reset();
+        keyboardRows = 0;
     }
 
     public SoftSwitches switches() {

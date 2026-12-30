@@ -10,11 +10,16 @@ import org.junit.jupiter.api.Test;
 /** Plays {@code examples/breakout_text.asm} on the ROM; skipped without it. */
 class BreakoutTextAssemblyTest {
 
+    /** The program under test. */
+    AssemblyGame load() throws IOException {
+        return AssemblyGame.load("examples/breakout_text.asm");
+    }
+
     private final boolean[] pixels = new boolean[HiRes.WIDTH * HiRes.HEIGHT];
     private AssemblyGame game;
 
     private void start() throws IOException {
-        game = AssemblyGame.load("examples/breakout_text.asm");
+        game = load();
         // The paddle is drawn last, after clearing the screen and building the wall.
         for (int i = 0; i < 200 && !paddle().contains("#####"); i++) {
             game.run(0.05);
@@ -57,11 +62,8 @@ class BreakoutTextAssemblyTest {
         }
 
         int broken = 180 - game.peek("left");
-        int score = game.address("score");
-        int shown = Integer.parseInt("%02X%02X".formatted(
-                game.machine.bus().read(score + 1), game.machine.bus().read(score)));
         assertTrue(broken > 10, "bricks broken: " + broken);
-        assertEquals(broken * 10, shown);
+        assertEquals(broken * 10, game.score());
     }
 
     @Test

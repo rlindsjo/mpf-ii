@@ -10,7 +10,11 @@ import org.junit.jupiter.api.Test;
 
 class WormAssemblyTest {
 
-    private static final int GRID = 0x5000;
+    /** The program under test. */
+    AssemblyGame load() throws IOException {
+        return AssemblyGame.load("examples/worm.asm");
+    }
+
     private static final int UP = 1;
     private static final int RIGHT = 2;
     private static final int LEFT = 4;
@@ -21,16 +25,25 @@ class WormAssemblyTest {
 
     /** Waiting for a key, with the board drawn. */
     private void start() throws IOException {
-        game = AssemblyGame.load("examples/worm.asm");
+        game = load();
         game.run(1);
     }
 
+    /** Where the board keeps a cell. */
+    int at(int x, int y) {
+        return 0x5000 + y * 64 + x;
+    }
+
+    final int address(String name) {
+        return game.address(name);
+    }
+
     private int cell(int x, int y) {
-        return game.machine.bus().read(GRID + y * 64 + x);
+        return game.machine.bus().read(at(x, y));
     }
 
     private void cell(int x, int y, int value) {
-        game.machine.bus().write(GRID + y * 64 + x, value);
+        game.machine.bus().write(at(x, y), value);
     }
 
     /** Runs until the game next starts to wait between steps, one step on. */
@@ -136,14 +149,16 @@ class WormAssemblyTest {
 
         int next = game.peek("headx") + 1;
         cell(next, 12, FRUIT);
-        for (int i = 0; i < 5; i++) {
+        step();
+        assertEquals(10, game.score());
+        assertEquals(FRUIT, cell(game.peek("fruitx"), game.peek("fruity")));
+        assertTrue(game.peek("delay") < 90, "no quicker");
+        removeFruit(); // wherever the next one landed, it must not be eaten too
+        for (int i = 0; i < 4; i++) {
             step();
         }
 
         assertEquals(7, wormCells());
-        assertEquals(0x10, game.peek("score"));
-        assertEquals(FRUIT, cell(game.peek("fruitx"), game.peek("fruity")));
-        assertTrue(game.peek("delay") < 90, "no quicker");
     }
 
     @Test
