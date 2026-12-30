@@ -13,6 +13,7 @@
 KEYROWS = $C000         ; write: which keyboard rows to read
 KEYCOLS = $C010         ; read: the keys down in those rows
 COLOUR  = $C050         ; touch: show the screen in colour
+SPEAKER = $C030         ; touch: flip the speaker
 FONT    = $F200         ; in the ROM, 8 bytes a character, starting at @
 SCREEN  = $20           ; high byte of the screen at $2000
 GRID    = $5000         ; 24 rows, 64 bytes apart
@@ -126,6 +127,12 @@ eat:    JSR enter
         STA score+1
         CLD
         JSR status
+        LDA #90         ; two rising notes
+        LDX #24
+        JSR beep
+        LDA #60
+        LDX #36
+        JSR beep
         LDA delay
         CMP #FASTEST+1
         BCC eat1
@@ -153,6 +160,15 @@ enter2: LDA #1
 
 over:   LDA #1
         STA dead
+        LDA #150        ; three falling ones
+        LDX #60
+        JSR beep
+        LDA #200
+        LDX #50
+        JSR beep
+        LDA #255
+        LDX #80
+        JSR beep
         LDA #15
         STA col
         LDA #88
@@ -317,6 +333,18 @@ random1: LDA seed
         BNE random2
         INC seed        ; it would stay 0 for ever
 random2: LDA seed
+        RTS
+
+; --- sound ------------------------------------------------------------------
+
+; X flips of the speaker, A setting the time between them: higher is lower
+beep:   STA pitch
+beep1:  LDA SPEAKER
+        LDY pitch
+beep2:  DEY
+        BNE beep2
+        DEX
+        BNE beep1
         RTS
 
 ; --- time and keys ----------------------------------------------------------
@@ -575,6 +603,7 @@ msg_again: .byte 'P','R','E','S','S',' ','S','P','A','C','E',0
 ; --- variables --------------------------------------------------------------
 
 seed:   .byte $5A, $C3
+pitch:  .res 1
 want:   .res 1
 dir:    .res 1
 dead:   .res 1

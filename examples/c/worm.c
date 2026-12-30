@@ -254,6 +254,8 @@ static unsigned char step(void)
         grow += GROWTH;
         score += 10;
         status();
+        mpf_beep(24, 90);           /* two rising notes */
+        mpf_beep(36, 60);
         if (delay > FASTEST) {
             delay -= QUICKER;
         }
@@ -276,6 +278,9 @@ int main(void)
         while (step()) {
         }
         dead = 1;
+        mpf_beep(60, 150);          /* three falling ones */
+        mpf_beep(50, 200);
+        mpf_beep(80, 255);
         hires_text(15, 88, "GAME OVER");
         hires_text(15, 104, "PRESS SPACE");
 

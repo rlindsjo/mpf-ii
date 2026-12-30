@@ -11,7 +11,7 @@ Small games for the MPF-II, all on the tape that `./gradlew tapes` builds.
 
 The three Breakouts show what each way of programming the machine gives: BASIC
 is the slowest, and drawing the pixels yourself looks best. Space starts a new
-game in all of them when one is over.
+game in all of them when one is over. All have sound.
 
 ## In C
 

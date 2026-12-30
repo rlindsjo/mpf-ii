@@ -169,6 +169,13 @@ class BreakoutAssemblyTest {
     }
 
     @Test
+    void theBallIsHeard() throws IOException {
+        start();
+
+        assertTrue(game.heard(5));
+    }
+
+    @Test
     void theArrowKeysMoveThePaddleToo() throws IOException {
         start();
         int from = game.peek("px");

@@ -45,6 +45,12 @@ unsigned char mpf_getln(void);
 #define MPF_MONO    MPF_BYTE(0xC051)
 #define MPF_SPEAKER MPF_BYTE(0xC030)
 
+/*
+ * Flips the speaker that many times, waiting about 5 * pitch cycles between:
+ * a higher pitch value sounds lower. 0 means 256 for either.
+ */
+void __fastcall__ mpf_beep(unsigned char flips, unsigned char pitch);
+
 /* The ROM's delay: (26 + 27a + 5a*a) / 2 cycles of about 1 microsecond. */
 void __fastcall__ mpf_wait(unsigned char a);
 

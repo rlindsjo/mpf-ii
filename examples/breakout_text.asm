@@ -18,6 +18,10 @@ CV      = $25           ; cursor row, 0 to 23
 
 KEYROWS = $C000         ; write: which keyboard rows to read
 KEYCOLS = $C010         ; read: the keys down in those rows
+SPEAKER = $C030         ; touch: flip the speaker
+HITWALL = 150           ; the pitches: higher is lower
+HITPAD  = 100
+HITBRICK = 60
 KEYROW  = 2
 KEY_A   = 32
 LEFTROW = 8             ; the arrow keys have a row each
@@ -56,7 +60,8 @@ frame:  JSR keys
         CMP by
         BEQ drawn       ; it stayed where it was
 moved:  JSR erase
-drawn:        LDA left
+drawn:  JSR noise
+        LDA left
         BEQ won
         JSR wait
         JMP frame
@@ -64,6 +69,9 @@ drawn:        LDA left
 gone:   JSR erase
 miss:   DEC lives
         JSR status
+        LDA #255
+        LDX #100
+        JSR beep
         LDA lives
         BEQ lost
         LDA px          ; serve again from the paddle
@@ -128,6 +136,7 @@ init:   JSR SETNORM
         LDA #3
         STA lives
         LDA #0
+        STA tone
         STA score
         STA score+1
         LDA #BRICKS
@@ -287,6 +296,8 @@ move:   LDA bx          ; side walls: -1 wraps round to 255
         CMP #40
         BCC mv1
         JSR flipx
+        LDA #HITWALL
+        STA tone
         LDA bx
         CLC
         ADC dx
@@ -297,6 +308,8 @@ mv1:    STA nx
         CMP #1
         BCS mv2
         JSR flipy
+        LDA #HITWALL
+        STA tone
         LDA by
         CLC
         ADC dy
@@ -323,6 +336,8 @@ mv3:    LDA ny
         CMP #5
         BCS place
         JSR flipy
+        LDA #HITPAD
+        STA tone
         LDA #PADROW-1
         STA ny
 place:  LDA nx
@@ -365,6 +380,8 @@ strike: STA tmp
         LDA #SPACE
         JSR COUT
         DEC left
+        LDA #HITBRICK
+        STA tone
         SED
         LDA score
         CLC
@@ -379,6 +396,25 @@ strike: STA tmp
         SEC
         RTS
 none:   CLC
+        RTS
+
+; plays "tone", if something has asked for one
+noise:  LDA tone
+        BEQ quiet
+        LDX #14
+        JSR beep
+        LDA #0
+        STA tone
+quiet:  RTS
+
+; X flips of the speaker, A setting the time between them: higher is lower
+beep:   STA pitch
+beep1:  LDA SPEAKER
+        LDY pitch
+beep2:  DEY
+        BNE beep2
+        DEX
+        BNE beep1
         RTS
 
 ; --- text and time ----------------------------------------------------------
@@ -462,6 +498,8 @@ pressed: .res 1
 count:  .res 1
 tmp:    .res 1
 letter: .res 1
+tone:   .res 1          ; the pitch to play, or 0
+pitch:  .res 1
 even:   .res 1
 odd:    .res 1
 bricks: .res ROWS*40

@@ -23,6 +23,9 @@
 #define COLS    18          /* bricks in a row, 14 dots each */
 #define WALLY   16          /* top of the first row */
 #define SPEED   75          /* raise to slow the game down, without floating bus */
+#define HITWALL  150        /* pitches of mpf_beep: higher is lower */
+#define HITPAD   100
+#define HITBRICK 60
 #define MARK    0x80        /* lights no dot, and nothing else on the screen is it */
 
 static const unsigned char shape[BALL] = {0x0E, 0x1F, 0x1F, 0x1F, 0x0E};
@@ -44,6 +47,7 @@ unsigned int score;
 
 /* What move() has worked out, for play() to show. */
 static unsigned char next_x, next_y, hit, hit_row, hit_number;
+static unsigned char tone;          /* the pitch to play, or 0 */
 
 static void tables(void)
 {
@@ -143,6 +147,7 @@ static unsigned char strike(unsigned char x, unsigned char y)
     --left;
     score += 10;
     hit = 1;                                    /* to be erased from the screen */
+    tone = HITBRICK;
     hit_row = row;
     hit_number = number;
     return 1;
@@ -169,11 +174,13 @@ static void move(void)
     hit = 0;
     nx = bx + dx;
     if (nx > XMAX) {                            /* below 0 wraps round */
+        tone = HITWALL;
         dx = -dx;
         nx = bx + dx;
     }
     ny = by + dy;
     if (ny < TOP) {
+        tone = HITWALL;
         dy = -dy;
         ny = by + dy;
     }
@@ -197,6 +204,7 @@ static void move(void)
         offset = (int) nx + BALL - 1 - px;
         if (offset >= 0 && offset < PADW + BALL - 1) {
             dx = angle[offset >> 3];
+            tone = HITPAD;
             dy = -dy;
             ny = PADY - BALL;
         }
@@ -304,6 +312,10 @@ static void show(unsigned char redraw)
     if (hit) {
         status();
     }
+    if (tone) {                     /* with the ball back on the screen */
+        mpf_beep(14, tone);
+        tone = 0;
+    }
 }
 
 static void play(void)
@@ -332,6 +344,7 @@ static void play(void)
             ball();
             --lives;
             status();
+            mpf_beep(100, 255);
             if (!lives) {
                 hires_text(15, 96, "GAME OVER");
                 return;

@@ -16,6 +16,10 @@
 KEYROWS = $C000         ; write: which keyboard rows to read
 KEYCOLS = $C010         ; read: the keys down in those rows
 COLOUR  = $C050         ; touch: show the screen in colour
+SPEAKER = $C030         ; touch: flip the speaker
+HITWALL = 150           ; the pitches: higher is lower
+HITPAD  = 100
+HITBRICK = 60
 KEYROW  = 2             ; the row with A and D
 KEY_A   = 32
 LEFTROW = 8             ; the arrow keys have a row each
@@ -64,6 +68,7 @@ think:  JSR move
         CMP #185
         BCS miss
         JSR ball
+        JSR noise       ; with the ball back on the screen
         LDA left
         BEQ won
         LDA synced      ; in step with the picture: that is the pace
@@ -73,6 +78,9 @@ think:  JSR move
 
 miss:   DEC lives
         JSR status
+        LDA #255
+        LDX #100
+        JSR beep
         LDA lives
         BEQ lost
         JSR serve
@@ -146,6 +154,7 @@ div1:   INY
         LDA #3
         STA lives
         LDA #0
+        STA tone
         STA score
         STA score+1
         LDA #ROWS*COLS
@@ -349,6 +358,8 @@ move:   LDA bx          ; side walls: below 0 wraps round to above XMAX
         CMP #XMAX+1
         BCC move1
         JSR flipx
+        LDA #HITWALL
+        STA tone
         LDA bx
         CLC
         ADC dx
@@ -359,6 +370,8 @@ move1:  STA nx
         CMP #TOP
         BCS move2
         JSR flipy
+        LDA #HITWALL
+        STA tone
         LDA by
         CLC
         ADC dy
@@ -388,6 +401,8 @@ move2:  STA ny
         LDA angle,X
         STA dx
         JSR flipy
+        LDA #HITPAD
+        STA tone
         LDA #PADY-BALL
         STA ny
 place:  LDA nx
@@ -406,6 +421,25 @@ flipy:  LDA #0
         SEC
         SBC dy
         STA dy
+        RTS
+
+; plays "tone", if something has asked for one
+noise:  LDA tone
+        BEQ quiet
+        LDX #14
+        JSR beep
+        LDA #0
+        STA tone
+quiet:  RTS
+
+; X flips of the speaker, A setting the time between them: higher is lower
+beep:   STA pitch
+beep1:  LDA SPEAKER
+        LDY pitch
+beep2:  DEY
+        BNE beep2
+        DEX
+        BNE beep1
         RTS
 
 ; --- bricks -----------------------------------------------------------------
@@ -480,6 +514,8 @@ strike: LDA testy
         STA bricks,X
         STX brick
         JSR drawbrick   ; with 0: erase
+        LDA #HITBRICK
+        STA tone
         DEC left
         SED
         LDA score
@@ -730,6 +766,8 @@ hi:     .res 1
 tmp:    .res 1
 letter: .res 1
 synced: .res 1
+tone:   .res 1          ; the pitch to play, or 0
+pitch:  .res 1
 glyph:  .res 1
 left_byte:  .res 1
 right_byte: .res 1

@@ -116,6 +116,20 @@ class BreakoutExampleTest {
     }
 
     @Test
+    void theBallIsHeard() throws IOException {
+        start();
+        waitForTheWall();
+        machine.connectSpeaker(new Speaker(8000));
+        run(10);
+
+        boolean heard = false;
+        for (short sample : machine.sound()) {
+            heard |= sample != 0;
+        }
+        assertTrue(heard);
+    }
+
+    @Test
     void spaceStartsANewGameAfterGameOver() throws IOException {
         start();
         waitForTheWall();

@@ -65,6 +65,18 @@ final class AssemblyGame {
         return game;
     }
 
+    /** Whether the speaker makes any sound while the machine runs this long. */
+    boolean heard(double seconds) {
+        machine.connectSpeaker(new Speaker(8000));
+        run(seconds);
+        for (short sample : machine.sound()) {
+            if (sample != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void run(double seconds) {
         machine.run((long) (seconds * Mpf2Machine.CLOCK_HZ));
     }

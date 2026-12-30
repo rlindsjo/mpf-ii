@@ -11,6 +11,9 @@
 #define PADDLE  5
 #define PADMAX  35
 #define SPEED   135         /* raise to slow the game down */
+#define HITWALL  150        /* pitches of mpf_beep: higher is lower */
+#define HITPAD   100
+#define HITBRICK 60
 
 #define SPACE   0xA0        /* screen codes have the high bit set */
 #define GRAPHIC 0xF2        /* the next one is from the graphic set */
@@ -25,6 +28,7 @@ unsigned char bricks[ROWS][40];
 unsigned char px, bx, by, lives, left;
 signed char dx, dy;
 unsigned int score;
+static unsigned char tone;          /* the pitch to play, or 0 */
 
 static void text(unsigned char x, unsigned char y, const char* s)
 {
@@ -120,6 +124,7 @@ static unsigned char strike(unsigned char x, unsigned char y)
     cell(x, y, SPACE);
     --left;
     score += 10;
+    tone = HITBRICK;
     dy = -dy;
     status();
     return 1;
@@ -131,11 +136,13 @@ static void move(void)
     unsigned char ny;
 
     if (nx >= 40) {                             /* -1 wraps round to 255 */
+        tone = HITWALL;
         dx = -dx;
         nx = bx + dx;
     }
     ny = by + dy;
     if (ny < 1) {                               /* the score line is the ceiling */
+        tone = HITWALL;
         dy = -dy;
         ny = by + dy;
     }
@@ -144,6 +151,7 @@ static void move(void)
         return;
     }
     if (ny == PADROW && nx >= px && nx < px + PADDLE) {
+        tone = HITPAD;
         dy = -dy;
         ny = PADROW - 1;
     }
@@ -202,6 +210,7 @@ static void play(void)
             cell(old_x, old_y, SPACE);
             --lives;
             status();
+            mpf_beep(100, 255);
             if (!lives) {
                 text(15, 11, "GAME OVER");
                 return;
@@ -211,6 +220,10 @@ static void play(void)
             dx = 1;
             dy = -1;
             draw_ball();
+        }
+        if (tone) {
+            mpf_beep(14, tone);
+            tone = 0;
         }
         mpf_wait(SPEED);
     }

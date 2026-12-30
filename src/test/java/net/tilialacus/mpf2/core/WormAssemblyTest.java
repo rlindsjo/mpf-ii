@@ -1,6 +1,7 @@
 package net.tilialacus.mpf2.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -159,6 +160,18 @@ class WormAssemblyTest {
         }
 
         assertEquals(7, wormCells());
+    }
+
+    @Test
+    void eatingAFruitIsHeard() throws IOException {
+        start();
+        begin(Key.D);
+        removeFruit();
+        assertFalse(game.heard(0.3), "moving is silent");
+
+        cell(game.peek("headx") + 1, 12, FRUIT);
+
+        assertTrue(game.heard(0.5));
     }
 
     @Test
