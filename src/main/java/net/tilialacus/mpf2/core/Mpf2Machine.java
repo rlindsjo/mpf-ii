@@ -23,6 +23,9 @@ public final class Mpf2Machine {
     private Tape tape;
     /** A recording in place of a tape, or null. */
     private TapeDeck deck;
+    private Speaker speaker;
+    /** Cycles run since the machine was made. */
+    private long clock;
     /** Cycles run beyond what was asked for, owed back on the next call. */
     private long overrun;
 
@@ -60,6 +63,18 @@ public final class Mpf2Machine {
      */
     public void setFloatingBus(boolean on) {
         bus.setFloating(on ? beam::fetching : () -> 0);
+    }
+
+    /** Has the speaker's sound collected, to be taken with {@link #sound}. */
+    public void connectSpeaker(Speaker connected) {
+        speaker = connected;
+        connected.start(clock);
+        bus.setSpeaker(() -> connected.flip(clock));
+    }
+
+    /** The speaker's samples since the last call; none without a speaker. */
+    public short[] sound() {
+        return speaker == null ? new short[0] : speaker.samples(clock);
     }
 
     /** Puts a printer on the port, to be given each byte sent to it. */
@@ -157,6 +172,7 @@ public final class Mpf2Machine {
             }
             typist.tick(step);
             beam.advance(step);
+            clock += step;
             done += step;
         }
         overrun = done - cycles;

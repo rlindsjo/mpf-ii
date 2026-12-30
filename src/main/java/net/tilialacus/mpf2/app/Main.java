@@ -33,6 +33,7 @@ import net.tilialacus.mpf2.core.Mpf2Bus;
 import net.tilialacus.mpf2.core.Mpf2Machine;
 import net.tilialacus.mpf2.core.PastedText;
 import net.tilialacus.mpf2.core.PrinterPaper;
+import net.tilialacus.mpf2.core.Speaker;
 import net.tilialacus.mpf2.core.SystemRom;
 import net.tilialacus.mpf2.core.TvStandard;
 
@@ -70,6 +71,9 @@ public final class Main {
         PrinterPaper paper = new PrinterPaper(rom);
         machine.connectPrinter(paper::accept);
         PrinterFiles printer = new PrinterFiles(paper, Path.of(""));
+        SoundOutput sound = SoundOutput.open();
+        machine.connectSpeaker(new Speaker(SoundOutput.SAMPLE_RATE));
+        JCheckBoxMenuItem soundOn = new JCheckBoxMenuItem("Sound", true);
         FrameRenderer renderer = new FrameRenderer();
         renderer.setPersistence(true);
         renderer.setColourStyle(ColourStyle.SMOOTH);
@@ -90,6 +94,11 @@ public final class Main {
                 if (!pause.isSelected()) {
                     boolean hurry = machine.typist().pasting() || machine.usingRecording();
                     machine.run(hurry ? cycles * PASTE_SPEED : cycles);
+                    // Hurried sound would be noise, so it is taken and thrown away.
+                    short[] samples = machine.sound();
+                    if (!hurry && soundOn.isSelected()) {
+                        sound.play(samples);
+                    }
                 }
             } catch (IllegalStateException | UncheckedIOException e) {
                 // An undocumented opcode or a bad tape file: freeze and say why.
@@ -118,6 +127,7 @@ public final class Main {
         };
         JMenuBar menus = menu(reset, powerCycle, renderer, machine);
         menus.getMenu(0).add(pause, 2);
+        menus.getMenu(0).add(soundOn, 3);
         menus.add(editMenu(window, machine));
         TapeMenu tapes = new TapeMenu(window, machine, reset);
         if (tape != null) {
@@ -132,6 +142,7 @@ public final class Main {
             public void windowClosed(WindowEvent event) {
                 refresh.stop();
                 printing.stop();
+                sound.close();
                 save(printer);
             }
         });

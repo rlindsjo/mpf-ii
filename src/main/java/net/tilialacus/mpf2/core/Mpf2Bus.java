@@ -36,6 +36,9 @@ public final class Mpf2Bus implements Bus {
     /** Told of each change of the tape output. */
     private Runnable tapeOutput = () -> { };
 
+    /** Told of each flip of the speaker. */
+    private Runnable speaker = () -> { };
+
     public Mpf2Bus(SystemRom rom) {
         this.rom = rom;
     }
@@ -65,6 +68,10 @@ public final class Mpf2Bus implements Bus {
 
     void setTapeOutput(Runnable flip) {
         tapeOutput = flip;
+    }
+
+    void setSpeaker(Runnable flip) {
+        speaker = flip;
     }
 
     void setFloating(IntSupplier source) {
@@ -102,6 +109,8 @@ public final class Mpf2Bus implements Bus {
         // Reading flips the output; writing touches twice, which leaves it.
         if (address == TAPE_OUTPUT) {
             tapeOutput.run();
+        } else if (address == SPEAKER) {
+            speaker.run();
         }
         // The speaker, the switches and the unused upper half leave the data
         // lines to the video circuit, as MAME has it.

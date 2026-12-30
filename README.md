@@ -79,6 +79,17 @@ paper as printed, as the ROM sends only dots. The text is read back from those
 dots; graphics and graphic characters show as `?` there. Delete the files to
 start on fresh paper.
 
+## Sound
+
+The speaker is played through the computer's sound output. Machine > Sound turns
+it off. It is silent while the emulator runs faster than real time, during a
+paste or an audio tape. Programs make sound by reading `$C030`; from BASIC, for
+example:
+
+    10 FOR I=1 TO 300:X=PEEK(-16336):NEXT
+
+`PRINT CHR$(7)` rings the bell.
+
 ## Following the beam
 
 Machine > Floating Bus makes a read of the speaker or a display switch return the
