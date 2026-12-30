@@ -15,6 +15,7 @@ public final class Mpf2Bus implements Bus {
     private static final int UPPER_START = 0xC100;
     private static final int KEYBOARD_ROWS = 0xC000; // write
     private static final int KEYBOARD_COLUMNS = 0xC010; // read
+    private static final int TAPE_OUTPUT = 0xC020;
     private static final int SPEAKER = 0xC030;
     private static final int UNUSED_START = 0xC080;
 
@@ -31,6 +32,9 @@ public final class Mpf2Bus implements Bus {
 
     /** The tape input, bit 7 of $C010. */
     private BooleanSupplier tapeInput = () -> false;
+
+    /** Told of each change of the tape output. */
+    private Runnable tapeOutput = () -> { };
 
     public Mpf2Bus(SystemRom rom) {
         this.rom = rom;
@@ -57,6 +61,10 @@ public final class Mpf2Bus implements Bus {
 
     void setTapeInput(BooleanSupplier source) {
         tapeInput = source;
+    }
+
+    void setTapeOutput(Runnable flip) {
+        tapeOutput = flip;
     }
 
     void setFloating(IntSupplier source) {
@@ -90,6 +98,10 @@ public final class Mpf2Bus implements Bus {
     private int readIo(int address) {
         if (address == KEYBOARD_COLUMNS) {
             return keyboard.scan(keyboardRows, switches.ctrlReadEnabled()) | (tapeInput.getAsBoolean() ? 0x80 : 0);
+        }
+        // Reading flips the output; writing touches twice, which leaves it.
+        if (address == TAPE_OUTPUT) {
+            tapeOutput.run();
         }
         // The speaker, the switches and the unused upper half leave the data
         // lines to the video circuit, as MAME has it.

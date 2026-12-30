@@ -182,8 +182,15 @@ decodes the sound itself, as from a real recorder:
 Type `LOAD A` for a BASIC program, or in the monitor `2000.3FFFRA` for bytes,
 giving the range they were saved from. There is nothing to press: the recording
 moves while the ROM is reading, and Tape > Rewind starts it over. The emulator
-runs faster meanwhile. A recording cannot be written to, and has no list of
-contents.
+runs faster meanwhile. A recording has no list of contents.
+
+`SAVE A`, the monitor's `WA` and `STORE` record onto it. A name that does not
+exist yet is a blank cassette:
+
+    ./gradlew run --args="tapes/mine.wav"
+
+Saving adds to the end of the file and leaves what is there alone. `SAVE T` is
+not recorded; use a `.tape` file for that.
 
 The two BASICs number their keywords alike, so Applesoft programs load. What
 relies on Apple II hardware, such as its text screen or keyboard, will not work,

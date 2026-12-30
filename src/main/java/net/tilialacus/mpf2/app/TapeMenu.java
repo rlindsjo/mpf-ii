@@ -79,7 +79,7 @@ final class TapeMenu extends JMenu {
         if (file.getName().toLowerCase(Locale.ROOT).endsWith(".wav")) {
             TapeRecording recording;
             try {
-                recording = TapeRecording.read(file.toPath());
+                recording = TapeRecording.open(file.toPath());
             } catch (IOException e) {
                 JOptionPane.showMessageDialog(getParent(), e.getMessage(), "Insert tape", JOptionPane.ERROR_MESSAGE);
                 return;

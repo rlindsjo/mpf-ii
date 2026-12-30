@@ -1,18 +1,22 @@
 package net.tilialacus.mpf2.core;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Optional;
 
 import javax.sound.sampled.AudioFileFormat;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.UnsupportedAudioFileException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -110,7 +114,7 @@ class TapeRecordingTest {
         Optional<SystemRom> rom = SystemRom.fromClasspath();
         assumeTrue(rom.isPresent(), "system ROM is not available");
         BasicConsole console = new BasicConsole(rom.get());
-        console.machine.insertRecording(TapeRecording.read(wav));
+        console.machine.insertRecording(TapeRecording.open(wav));
         return console;
     }
 
@@ -154,6 +158,48 @@ class TapeRecordingTest {
         }
         assertArrayEquals(data, read, said);
         assertTrue(!said.contains("ERR"), said);
+    }
+
+    @Test
+    void whatIsSavedOnABlankCassetteLoadsAgain() throws IOException {
+        Path wav = folder.resolve("blank.wav");
+        BasicConsole console = console(wav);
+        console.paste("10 PRINT \"KEPT\";6*7");
+        console.paste("SAVE A");
+        assertTrue(Files.size(wav) > 44_100 * 2 * 10, "a leader alone takes longer");
+
+        BasicConsole other = console(wav);
+        other.paste("LOAD A");
+
+        assertTrue(other.paste("RUN").contains("KEPT42"));
+    }
+
+    @Test
+    void savingAddsToTheEndAndKeepsWhatWasThere() throws IOException {
+        Path wav = new Sound(22_050).record(new byte[] {1, 2, 3, 4}).saveRough();
+        byte[] before = audio(wav);
+        BasicConsole console = console(wav);
+        console.paste("CALL -159");
+        console.paste("300:AA BB CC DD");
+        console.paste("300.303WA");
+
+        byte[] after = audio(wav);
+        assertArrayEquals(before, Arrays.copyOf(after, before.length));
+        assertTrue(after.length > before.length);
+
+        // In order, from the start: the old record, then the new one.
+        console.paste("400.403RA");
+        console.paste("500.503RA");
+        assertEquals(4, console.machine.bus().read(0x403));
+        assertEquals(0xDD, console.machine.bus().read(0x503));
+    }
+
+    private static byte[] audio(Path wav) throws IOException {
+        try (AudioInputStream stream = AudioSystem.getAudioInputStream(wav.toFile())) {
+            return stream.readAllBytes();
+        } catch (UnsupportedAudioFileException e) {
+            throw new IOException(e);
+        }
     }
 
     @Test

@@ -86,17 +86,19 @@ public final class Mpf2Machine {
         tape = null;
         deck = null;
         bus.setTapeInput(() -> false);
+        bus.setTapeOutput(() -> { });
     }
 
     /**
-     * Puts in a sound recording of a tape, for the ROM to decode itself. It can
-     * be read, not written to.
+     * Puts in a sound recording of a tape, which the ROM decodes and records
+     * itself, in the Apple II format.
      */
     public void insertRecording(TapeRecording recording) {
         ejectTape();
         TapeDeck inserted = new TapeDeck(recording);
         deck = inserted;
         bus.setTapeInput(inserted::signal);
+        bus.setTapeOutput(inserted::flip);
     }
 
     public void rewindRecording() {
@@ -105,9 +107,9 @@ public final class Mpf2Machine {
         }
     }
 
-    /** Whether the machine is reading a recording just now. */
-    public boolean playingRecording() {
-        return deck != null && deck.playing();
+    /** Whether the machine is reading or making a recording just now. */
+    public boolean usingRecording() {
+        return deck != null && deck.running();
     }
 
     /** The Reset key: clears the soft switches and restarts from the reset vector. */
@@ -144,7 +146,7 @@ public final class Mpf2Machine {
                 deck.watch(cpu);
             }
             // The printer's busy line and the tape input share an address with the keys.
-            bus.keyboard().setCounting((at < PRINTER_START || at >= PRINTER_END) && !playingRecording());
+            bus.keyboard().setCounting((at < PRINTER_START || at >= PRINTER_END) && !usingRecording());
             int scans = bus.keyboard().scans();
             int step = cpu.step();
             if (scans != bus.keyboard().scans() && (at < SCAN_START || at >= SCAN_END)) {
