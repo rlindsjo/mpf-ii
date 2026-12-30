@@ -46,6 +46,7 @@ public final class ExamplesTape {
         blocks.addAll(assembled(rom, "BRKOUT", "breakout.asm"));
         blocks.addAll(assembled(rom, "WORM", "worm.asm"));
         blocks.addAll(assembled(rom, "MOTHS", "moths.asm"));
+        blocks.addAll(assembled(rom, "MOLE", "gemmole.asm"));
         blocks.addAll(compiled(rom, "HELLO", compiled.resolve("hello.bin")));
         blocks.addAll(compiled(rom, "CBRKT", compiled.resolve("breakout_text.bin")));
         blocks.addAll(compiled(rom, "CBRKO", compiled.resolve("breakout.bin")));
