@@ -11,7 +11,7 @@ All numbers are hexadecimal.
 
 | Command | Does | |
 | --- | --- | --- |
-| `300` | Show one byte | |
+| `300` | Show one byte | ✓ |
 | `300.30F` | Show a range | ✓ |
 | `300:11 22 33` | Store bytes | ✓ |
 | `304<300.30BM` | Copy `300`-`30B` to `304` | ✓ |
@@ -20,9 +20,9 @@ All numbers are hexadecimal.
 | `320G` | Run; `RTS` returns to the monitor | ✓ |
 | `I`, `N` | Inverse, normal | ✓ |
 | `10+12`, `5-8` | Hexadecimal sum and difference | ✓ |
-| `4000.40FFW "NAME"` | Write a range to tape, named | |
-| `4000.40FFR "NAME"` | Find the name and read it back | |
-| `4000.40FFWA` | Write in the Apple II format | |
+| `4000.40FFW "NAME"` | Write a range to tape, named | ✓ |
+| `4000.40FFR "NAME"` | Find the name and read it back | ✓ |
+| `4000.40FFWA`, `4000.40FFRA` | Write and read in the Apple II format | ✓ |
 
 The overlapping copy is a fill: after `400:11 22`, `402<400.41DM` repeats the
 pair up to `41F`.
@@ -39,9 +39,9 @@ Load the registers and `JSR`.
 | Address | Name | Does | |
 | --- | --- | --- | --- |
 | `$FDED` | COUT | Print A, through the vector at `$36/$37` | ✓ |
-| `$FDF0` | COUT1 | Print A on the screen; keeps all registers. Handles return, line feed and bell | |
+| `$FDF0` | COUT1 | Print A on the screen; keeps all registers. Handles return, line feed and bell | ✓ |
 | `$FD8E` | CROUT | Print a return | ✓ |
-| `$FD8B` | CROUT1 | Clear to the end of the line, then return | |
+| `$FD8B` | CROUT1 | Clear to the end of the line, then return | ✓ |
 | `$FDDA` | PRBYTE | Print A as two hex digits | ✓ |
 | `$FDE3` | PRHEX | Print the low four bits of A | ✓ |
 | `$F941` | PRNTAX | Print A and X as four hex digits | ✓ |
@@ -62,10 +62,10 @@ the screen (about a second), and the cursor is at column `$24`, row `$25`.
 | Address | Name | Does | |
 | --- | --- | --- | --- |
 | `$F043` | SCAN1 | Look at the keyboard once: carry set and the key in A, or carry clear. Uses `$06`-`$09` | ✓ |
-| `$FD0C` | RDKEY | Wait for a key, showing the cursor | |
-| `$FD6A` | GETLN | Read a line after the prompt in `$33`; X is its length | |
-| `$FD67` | GETLNZ | A return, then GETLN | |
-| `$FD6F` | GETLN1 | GETLN without the prompt | |
+| `$FD0C` | RDKEY | Wait for a key; unlike on an Apple II, shows no cursor | ✓ |
+| `$FD6A` | GETLN | Read a line after the prompt in `$33`; X is its length | ✓ |
+| `$FD67` | GETLNZ | A return, then GETLN | ✓ |
+| `$FD6F` | GETLN1 | GETLN without the prompt | ✓ |
 
 A line is read into page 2 and can be 255 characters. Ctrl-X abandons it; the
 left arrow erases, the right arrow steps over what was there.
@@ -84,7 +84,7 @@ together reads the [matrix](hardware.md#keyboard) itself.
 | `$F828` | VLINE | Column Y, from row A to the one in `$2D` | ✓ |
 | `$F869` | SCRN | A = colour of the block at row A, column Y | ✓ |
 | `$F832` | CLRSCR | Clear the screen | ✓ |
-| `$F836` | CLRTOP | Clear the top 40 rows | |
+| `$F836` | CLRTOP | Clear the top 40 rows | ✓ |
 
 ### Other
 
@@ -92,8 +92,8 @@ together reads the [matrix](hardware.md#keyboard) itself.
 | --- | --- | --- | --- |
 | `$FCA8` | WAIT | Delay (26 + 27A + 5A²) / 2 cycles; A ends 0, X and Y are kept | ✓ |
 | `$FF4A` | IOSAVE | Store A, X, Y, P, S in `$07F0`-`$07F4` | ✓ |
-| `$FF3A` | BELL | Print a bell character | |
-| `$FBD9` | BELL1 | Beep for a tenth of a second | |
+| `$FF3A` | BELL | Print a bell character | ✓ |
+| `$FBD9` | BELL1 | Beep for a tenth of a second | ✓ |
 
 ## Text window and flags
 

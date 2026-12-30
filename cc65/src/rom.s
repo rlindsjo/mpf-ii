@@ -3,7 +3,7 @@
         .export         _mpf_cout, _mpf_rdkey, _mpf_getln, _mpf_clrscr, _mpf_wait
 
 COUT    = $FDED         ; print A, a screen code
-RDKEY   = $FD0C         ; wait for a key, showing the cursor
+RDKEY   = $FD0C         ; wait for a key
 GETLN1  = $FD6F         ; read a line into $200, X = its length
 HOME    = $FC58         ; clear the screen
 WAIT    = $FCA8         ; delay set by A
